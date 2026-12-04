@@ -18,7 +18,7 @@ Copy-Item .env.example .env
 Add your `GEMINI_API_KEY` to `backend\.env`, then start the server:
 
 ```powershell
-uvicorn main:app --host 0.0.0.0 --port 8000 --reload
+uvicorn main:app --host 127.0.0.1 --port 8000 --reload
 ```
 
 Verify the health endpoint:
