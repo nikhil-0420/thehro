@@ -5,23 +5,16 @@ Scope: Vite + React frontend (`frontend/`). Skills are loaded selectively per ta
 
 ---
 
-## Mandatory Skills
+## Mandatory Skills & Precedence
 
-1. **`impeccable`** *(present in list)*
-   - **When to use:** Critiquing, auditing, simplifying, hardening, and polishing the UI before demo.
-2. **The Taste skill** *(missing from list)*
-   - **Status:** No standalone `taste` skill exists in `installed_skills_sorted.md`. The closest matches in the list are `design-taste-frontend`, `gpt-taste`, and `stitch-design-taste`.
-   - **Proposed mapping (awaiting confirmation):** `design-taste-frontend` — enforcing calibrated color, responsive layout, and motion discipline while building components and pages.
-3. **`ui-ux-pro-max`** *(present in list)*
-   - **When to use:** Establishing the initial color palette, typography, spacing, and overall UI/UX structure for new pages and components.
+1. **`ui-ux-pro-max`** *(Precedence #1)*
+   - **When to use:** Sets the initial design system (colors, typography, spacing) for new pages and components.
+2. **`design-taste-frontend`** *(Taste skill — Precedence #2)*
+   - **When to use:** Guides layout and motion while building components and pages.
+3. **`impeccable`** *(Precedence #3)*
+   - **When to use:** Single audit pass at the end. **Do not load until the UI is working.**
 
-### Potential Overlaps & Conflicts (Require Your Decision Before Resolving)
-
-1. **Design Direction & Aesthetics (`ui-ux-pro-max` vs. `design-taste-frontend` vs. `impeccable`):** `ui-ux-pro-max` offers broad palette/typography recommendations, while `design-taste-frontend` enforces strict, opinionated taste rules, and `impeccable` brings its own critique/redesign standards.
-2. **Motion & Polish (`design-taste-frontend` vs. `impeccable`):** Both govern animation and polish and may disagree on expressive motion vs. restraint/simplification during a 3-hour hackathon.
-3. **Question for you:**
-   - Should we use `design-taste-frontend` as the "Taste" skill (since `taste` is not in the list)?
-   - If the three mandatory skills conflict on layout, color, or motion, which precedence order should win? (e.g., `ui-ux-pro-max` for initial system -> `design-taste-frontend` for layout/motion rules -> `impeccable` for final audit/polish.)
+**Conflict Resolution Rule:** If two mandatory skills conflict, the earlier one in precedence order wins (`ui-ux-pro-max` > `design-taste-frontend` > `impeccable`).
 
 ---
 
@@ -37,8 +30,8 @@ Scope: Vite + React frontend (`frontend/`). Skills are loaded selectively per ta
    - **When to use:** Auditing and fixing ARIA labels, keyboard navigation, focus management, contrast, and form validation error announcements.
 5. **`ux-feedback`**
    - **When to use:** Refining loading, success, error, and empty states across forms, submissions, and interactive flows.
-6. **`plotly`**
-   - **When to use:** Adding interactive charts or risk/analytics visualizations if the problem statement requires a dashboard.
+
+*(Note: `plotly` was dropped from the shortlist and will only be added if the problem statement requires a chart.)*
 
 ---
 
