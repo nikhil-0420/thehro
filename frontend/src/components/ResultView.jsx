@@ -10,7 +10,14 @@ import {
   ShieldAlertIcon,
   VolumeIcon,
 } from './Icons.jsx';
-import { GlassCard, PillButton, VerdictRing } from './ui/index.js';
+import {
+  Chip,
+  GlassCard,
+  PillButton,
+  Reveal,
+  SpotlightCard,
+  VerdictRing,
+} from './ui/index.js';
 
 const VERDICT_META = {
   scam_likely: {
@@ -154,262 +161,272 @@ export function ResultView({ result, onReset }) {
     : null;
 
   return (
-    <div className="result-stack">
-      <div className="result-stagger" style={{ animationDelay: '0ms' }}>
-        <PillButton variant="secondary" onClick={onReset}>
-          <ChevronLeftIcon />
-          <span>Check another message</span>
-        </PillButton>
-      </div>
+    <>
+      <div className="result-stack">
+        <Reveal index={0} delayMs={60}>
+          <PillButton variant="secondary" onClick={onReset}>
+            <ChevronLeftIcon />
+            <span>Check another message</span>
+          </PillButton>
+        </Reveal>
 
-      {/* Verdict Banner */}
-      <div
-        className={`verdict-banner verdict-banner--${result?.verdict || 'unclear'} result-stagger`}
-        style={{ animationDelay: '40ms' }}
-        role="status"
-      >
-        <VerdictIcon />
-        <span>{verdict.label}</span>
-      </div>
-
-      {/* White Rounded Inner Summary Card */}
-      <GlassCard
-        as="section"
-        variant="light"
-        className="result-white-card result-stagger"
-        style={{ animationDelay: '80ms' }}
-        aria-labelledby="result-headline"
-      >
-        <div className="result-summary-top">
-          <div className="ring-group">
-            <VerdictRing score={score} verdict={result?.verdict} size={96} animate />
-
-            <div className="verdict-meta">
-              <div className="verdict-word">
-                <span
-                  className="verdict-dot"
-                  style={{ backgroundColor: verdict.hex }}
-                  aria-hidden="true"
-                />
-                <span>{verdict.label}</span>
-              </div>
-            </div>
-          </div>
-
-          {speechSupported ? (
-            <PillButton
-              variant="black"
-              onClick={handleReadAloud}
-              aria-pressed={isSpeaking}
+        {/* Verdict Hero Card (strong glass) + White Inner Card */}
+        <Reveal index={1} delayMs={60}>
+          <GlassCard variant="strong" className="result-hero-glass">
+            <div
+              className={`verdict-banner verdict-banner--${result?.verdict || 'unclear'}`}
+              role="status"
             >
-              <VolumeIcon />
-              <span>{isSpeaking ? 'Stop reading' : 'Read aloud'}</span>
-            </PillButton>
-          ) : null}
-        </div>
-
-        <h1 id="result-headline" className="result-headline">
-          {result?.headline}
-        </h1>
-        <p className="result-summary-text">{result?.summary}</p>
-      </GlassCard>
-
-      {/* Do this now */}
-      {Array.isArray(result?.what_to_do_now) && result.what_to_do_now.length > 0 && (
-        <GlassCard
-          as="section"
-          className="result-section result-stagger"
-          style={{ animationDelay: '120ms' }}
-        >
-          <h2 className="result-section__title">Do this now</h2>
-          <ol className="steps-list">
-            {result.what_to_do_now.map((step, index) => (
-              <li key={index} className="steps-list__item">
-                <span className="steps-list__num">
-                  {String(index + 1).padStart(2, '0')}.
-                </span>
-                <span>{step}</span>
-              </li>
-            ))}
-          </ol>
-        </GlassCard>
-      )}
-
-      {/* Do not */}
-      {Array.isArray(result?.do_not) && result.do_not.length > 0 && (
-        <GlassCard
-          as="section"
-          className="result-section result-stagger"
-          style={{ animationDelay: '160ms' }}
-        >
-          <h2 className="result-section__title">Do not</h2>
-          <ul className="do-not-list">
-            {result.do_not.map((item, index) => (
-              <li key={index}>{item}</li>
-            ))}
-          </ul>
-        </GlassCard>
-      )}
-
-      {/* Tell someone you trust (WhatsApp + Copy) */}
-      {result?.trusted_contact_message ? (
-        <GlassCard
-          as="section"
-          className="result-section result-stagger"
-          style={{ animationDelay: '200ms' }}
-        >
-          <h2 className="result-section__title">Tell someone you trust</h2>
-          <p style={{ margin: '0 0 0.75rem', color: 'var(--silver)' }}>
-            Scammers want you to stay alone. Send this message to a family member or friend right now:
-          </p>
-          <div className="evidence-box" style={{ marginBottom: 0 }}>
-            {result.trusted_contact_message}
-          </div>
-          <div className="trusted-actions">
-            {whatsappUrl ? (
-              <PillButton
-                as="a"
-                variant="primary"
-                href={whatsappUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <span>Send on WhatsApp</span>
-                <ExternalLinkIcon />
-              </PillButton>
-            ) : null}
-            <PillButton variant="secondary" onClick={handleCopyTrusted}>
-              {copied ? <CheckIcon /> : <CopyIcon />}
-              <span>{copied ? 'Copied' : 'Copy message'}</span>
-            </PillButton>
-          </div>
-        </GlassCard>
-      ) : null}
-
-      {/* Evidence highlighted in user's text */}
-      {result?.input_text && (
-        <GlassCard
-          as="section"
-          className="result-section result-stagger"
-          style={{ animationDelay: '240ms' }}
-        >
-          <h2 className="result-section__title">What we checked</h2>
-          <div className="evidence-box">
-            {segments.map((seg, idx) =>
-              seg.highlighted ? (
-                <mark key={idx} className="evidence-mark">
-                  {seg.text}
-                </mark>
-              ) : (
-                <span key={idx}>{seg.text}</span>
-              )
-            )}
-          </div>
-          {Array.isArray(result?.evidence) && result.evidence.length > 0 && (
-            <div className="evidence-reasons">
-              {result.evidence.map((ev, idx) => (
-                <div key={idx} className="evidence-reason-item">
-                  <strong>&ldquo;{ev.quote}&rdquo;</strong> — {ev.reason}
-                </div>
-              ))}
+              <VerdictIcon />
+              <span>{verdict.label}</span>
             </div>
-          )}
-        </GlassCard>
-      )}
 
-      {/* Tactics */}
-      {Array.isArray(result?.tactics) && result.tactics.length > 0 && (
-        <GlassCard
-          as="section"
-          className="result-section result-stagger"
-          style={{ animationDelay: '280ms' }}
-        >
-          <h2 className="result-section__title">Pressure tactics used</h2>
-          <div className="tactics-grid">
-            {result.tactics.map((t, idx) => (
-              <div key={idx} className="tactic-row">
-                <span className="tactic-chip">{formatTacticLabel(t.tactic)}</span>
-                <span>{t.explanation}</span>
-              </div>
-            ))}
-          </div>
-        </GlassCard>
-      )}
+            <GlassCard
+              as="section"
+              variant="light"
+              className="result-white-card"
+              aria-labelledby="result-headline"
+            >
+              <div className="result-summary-top">
+                <div className="ring-group">
+                  <VerdictRing score={score} verdict={result?.verdict} size={96} animate />
 
-      {/* Say this (hide if null) */}
-      {result?.say_this ? (
-        <GlassCard
-          as="section"
-          className="result-section result-stagger"
-          style={{ animationDelay: '320ms' }}
-        >
-          <h2 className="result-section__title">Say this if you are on the call</h2>
-          <p className="say-this-quote">&ldquo;{result.say_this}&rdquo;</p>
-        </GlassCard>
-      ) : null}
-
-      {/* Links */}
-      {Array.isArray(result?.links) && result.links.length > 0 && (
-        <GlassCard
-          as="section"
-          className="result-section result-stagger"
-          style={{ animationDelay: '360ms' }}
-        >
-          <h2 className="result-section__title">Links found</h2>
-          <div className="links-list">
-            {result.links.map((link, idx) => (
-              <div key={idx} className="link-item">
-                <span className="link-item__url">{link.url}</span>
-                <span>
-                  Risk: <strong>{link.risk}</strong> — {link.reason}
-                </span>
-              </div>
-            ))}
-          </div>
-        </GlassCard>
-      )}
-
-      {/* Help contacts */}
-      {Array.isArray(result?.help_contacts) && result.help_contacts.length > 0 && (
-        <GlassCard
-          as="section"
-          className="result-section result-stagger"
-          style={{ animationDelay: '400ms' }}
-        >
-          <h2 className="result-section__title">Get help now</h2>
-          <div className="help-cards-grid">
-            {result.help_contacts.map((contact, idx) => (
-              <div key={idx} className="help-contact-card">
-                <div>
-                  <h3 className="help-contact-card__name">{contact.name}</h3>
-                  <p className="help-contact-card__note">{contact.note}</p>
+                  <div className="verdict-meta">
+                    <div className="verdict-word">
+                      <span
+                        className="verdict-dot"
+                        style={{ backgroundColor: verdict.hex }}
+                        aria-hidden="true"
+                      />
+                      <span>{verdict.label}</span>
+                    </div>
+                  </div>
                 </div>
-                {contact.type === 'call' ? (
-                  <PillButton as="a" variant="primary" href={`tel:${contact.value}`}>
-                    <PhoneIcon />
-                    <span>Call {contact.value}</span>
+
+                {speechSupported ? (
+                  <PillButton
+                    variant="black"
+                    onClick={handleReadAloud}
+                    aria-pressed={isSpeaking}
+                  >
+                    <VolumeIcon />
+                    <span>{isSpeaking ? 'Stop reading' : 'Read aloud'}</span>
                   </PillButton>
-                ) : contact.type === 'link' ? (
+                ) : null}
+              </div>
+
+              <h1 id="result-headline" className="result-headline">
+                {result?.headline}
+              </h1>
+              <p className="result-summary-text">{result?.summary}</p>
+            </GlassCard>
+          </GlassCard>
+        </Reveal>
+
+        {/* Do this now */}
+        {Array.isArray(result?.what_to_do_now) && result.what_to_do_now.length > 0 && (
+          <Reveal index={2} delayMs={60}>
+            <GlassCard as="section" className="result-section">
+              <h2 className="result-section__title">Do this now</h2>
+              <ol className="steps-list">
+                {result.what_to_do_now.map((step, index) => (
+                  <li key={index} className="steps-list__item">
+                    <span className="steps-list__num">
+                      {String(index + 1).padStart(2, '0')}.
+                    </span>
+                    <span>{step}</span>
+                  </li>
+                ))}
+              </ol>
+            </GlassCard>
+          </Reveal>
+        )}
+
+        {/* Do not */}
+        {Array.isArray(result?.do_not) && result.do_not.length > 0 && (
+          <Reveal index={3} delayMs={60}>
+            <GlassCard as="section" className="result-section">
+              <h2 className="result-section__title">Do not</h2>
+              <ul className="do-not-list">
+                {result.do_not.map((item, index) => (
+                  <li key={index}>{item}</li>
+                ))}
+              </ul>
+            </GlassCard>
+          </Reveal>
+        )}
+
+        {/* Tell someone you trust (WhatsApp + Copy) */}
+        {result?.trusted_contact_message ? (
+          <Reveal index={4} delayMs={60}>
+            <GlassCard as="section" className="result-section">
+              <h2 className="result-section__title">Tell someone you trust</h2>
+              <p style={{ margin: '0 0 0.75rem', color: 'var(--silver)' }}>
+                Scammers want you to stay alone. Send this message to a family member or friend right now:
+              </p>
+              <div className="evidence-box" style={{ marginBottom: 0 }}>
+                {result.trusted_contact_message}
+              </div>
+              <div className="trusted-actions">
+                {whatsappUrl ? (
                   <PillButton
                     as="a"
-                    variant="secondary"
-                    href={contact.value}
+                    variant="primary"
+                    href={whatsappUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                   >
-                    <span>Open portal</span>
+                    <span>Send on WhatsApp</span>
                     <ExternalLinkIcon />
                   </PillButton>
-                ) : (
-                  <p style={{ margin: 0, color: 'var(--white)', fontWeight: 600 }}>
-                    {contact.value}
-                  </p>
+                ) : null}
+                <PillButton variant="secondary" onClick={handleCopyTrusted}>
+                  {copied ? <CheckIcon /> : <CopyIcon />}
+                  <span>{copied ? 'Copied' : 'Copy message'}</span>
+                </PillButton>
+              </div>
+            </GlassCard>
+          </Reveal>
+        ) : null}
+
+        {/* Evidence highlighted in user's text + SpotlightCards */}
+        {result?.input_text && (
+          <Reveal index={5} delayMs={60}>
+            <GlassCard as="section" className="result-section">
+              <h2 className="result-section__title">What we checked</h2>
+              <div className="evidence-box">
+                {segments.map((seg, idx) =>
+                  seg.highlighted ? (
+                    <mark key={idx} className="evidence-mark">
+                      {seg.text}
+                    </mark>
+                  ) : (
+                    <span key={idx}>{seg.text}</span>
+                  )
                 )}
               </div>
-            ))}
-          </div>
-        </GlassCard>
-      )}
-    </div>
+              {Array.isArray(result?.evidence) && result.evidence.length > 0 && (
+                <div className="evidence-reasons">
+                  {result.evidence.map((ev, idx) => (
+                    <SpotlightCard key={idx} className="evidence-spotlight-item">
+                      <strong>&ldquo;{ev.quote}&rdquo;</strong>
+                      <span>{ev.reason}</span>
+                    </SpotlightCard>
+                  ))}
+                </div>
+              )}
+            </GlassCard>
+          </Reveal>
+        )}
+
+        {/* Tactics as SpotlightCards */}
+        {Array.isArray(result?.tactics) && result.tactics.length > 0 && (
+          <Reveal index={6} delayMs={60}>
+            <GlassCard as="section" className="result-section">
+              <h2 className="result-section__title">Pressure tactics used</h2>
+              <div className="tactics-grid">
+                {result.tactics.map((t, idx) => (
+                  <SpotlightCard key={idx} className="tactic-spotlight-card">
+                    <Chip as="span" className="tactic-chip-static">
+                      {formatTacticLabel(t.tactic)}
+                    </Chip>
+                    <span>{t.explanation}</span>
+                  </SpotlightCard>
+                ))}
+              </div>
+            </GlassCard>
+          </Reveal>
+        )}
+
+        {/* Say this (hide if null) */}
+        {result?.say_this ? (
+          <Reveal index={7} delayMs={60}>
+            <GlassCard as="section" className="result-section">
+              <h2 className="result-section__title">Say this if you are on the call</h2>
+              <p className="say-this-quote">&ldquo;{result.say_this}&rdquo;</p>
+            </GlassCard>
+          </Reveal>
+        ) : null}
+
+        {/* Links */}
+        {Array.isArray(result?.links) && result.links.length > 0 && (
+          <Reveal index={8} delayMs={60}>
+            <GlassCard as="section" className="result-section">
+              <h2 className="result-section__title">Links found</h2>
+              <div className="links-list">
+                {result.links.map((link, idx) => (
+                  <div key={idx} className="link-item">
+                    <span className="link-item__url">{link.url}</span>
+                    <span>
+                      Risk: <strong>{link.risk}</strong> — {link.reason}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </GlassCard>
+          </Reveal>
+        )}
+
+        {/* Help contacts as SpotlightCards */}
+        {Array.isArray(result?.help_contacts) && result.help_contacts.length > 0 && (
+          <Reveal index={9} delayMs={60}>
+            <GlassCard as="section" className="result-section">
+              <h2 className="result-section__title">Get help now</h2>
+              <div className="help-cards-grid">
+                {result.help_contacts.map((contact, idx) => (
+                  <SpotlightCard key={idx} className="help-contact-card">
+                    <div>
+                      <h3 className="help-contact-card__name">{contact.name}</h3>
+                      <p className="help-contact-card__note">{contact.note}</p>
+                    </div>
+                    {contact.type === 'call' ? (
+                      <PillButton as="a" variant="primary" href={`tel:${contact.value}`}>
+                        <PhoneIcon />
+                        <span>Call {contact.value}</span>
+                      </PillButton>
+                    ) : contact.type === 'link' ? (
+                      <PillButton
+                        as="a"
+                        variant="secondary"
+                        href={contact.value}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        <span>Open portal</span>
+                        <ExternalLinkIcon />
+                      </PillButton>
+                    ) : (
+                      <p style={{ margin: 0, color: 'var(--white)', fontWeight: 600 }}>
+                        {contact.value}
+                      </p>
+                    )}
+                  </SpotlightCard>
+                ))}
+              </div>
+            </GlassCard>
+          </Reveal>
+        )}
+      </div>
+
+      {/* Sticky mobile bottom action bar */}
+      <div className="mobile-action-bar" role="region" aria-label="Quick emergency actions">
+        <PillButton as="a" variant="primary" href="tel:1930" className="mobile-action-bar__btn">
+          <PhoneIcon />
+          <span>Call 1930</span>
+        </PillButton>
+        {whatsappUrl ? (
+          <PillButton
+            as="a"
+            variant="secondary"
+            href={whatsappUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mobile-action-bar__btn"
+          >
+            <span>Alert someone you trust</span>
+          </PillButton>
+        ) : null}
+      </div>
+    </>
   );
 }
