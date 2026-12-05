@@ -36,9 +36,33 @@ export function HomeView({
   inlineError,
 }) {
   const [localError, setLocalError] = useState('');
+  const [pasteHint, setPasteHint] = useState('');
   const [selectedExampleId, setSelectedExampleId] = useState(null);
   const imageInputRef = useRef(null);
   const audioInputRef = useRef(null);
+
+  const handlePasteClick = async () => {
+    if (!navigator?.clipboard?.readText) {
+      setPasteHint('Press and hold in the box, then tap Paste.');
+      textareaRef?.current?.focus();
+      return;
+    }
+    try {
+      const clipText = await navigator.clipboard.readText();
+      if (clipText) {
+        setPasteHint('');
+        setLocalError('');
+        setSelectedExampleId(null);
+        onTextChange(clipText.slice(0, MAX_TEXT_CHARS));
+      } else {
+        setPasteHint('Your clipboard looks empty. Press and hold in the box, then tap Paste.');
+      }
+      textareaRef?.current?.focus();
+    } catch {
+      setPasteHint('Press and hold in the box, then tap Paste.');
+      textareaRef?.current?.focus();
+    }
+  };
 
   const handleFileSelect = (event) => {
     const selected = event.target.files?.[0] || null;
@@ -134,9 +158,18 @@ export function HomeView({
             noValidate
           >
             <div>
-              <label htmlFor="checker-input" className="checker-label">
-                Paste what they sent or told you
-              </label>
+              <div className="checker-label-row">
+                <label htmlFor="checker-input" className="checker-label">
+                  Paste what they sent or told you
+                </label>
+                <PillButton
+                  variant="secondary"
+                  className="paste-btn"
+                  onClick={handlePasteClick}
+                >
+                  Paste
+                </PillButton>
+              </div>
               <textarea
                 id="checker-input"
                 ref={textareaRef}
@@ -145,12 +178,18 @@ export function HomeView({
                 maxLength={MAX_TEXT_CHARS}
                 onChange={(e) => {
                   if (localError) setLocalError('');
+                  if (pasteHint) setPasteHint('');
                   if (selectedExampleId) setSelectedExampleId(null);
                   onTextChange(e.target.value);
                 }}
                 placeholder="Example: This is CBI. You are under digital arrest, stay on video and do not tell anyone..."
                 aria-describedby="checker-char-count"
               />
+              {pasteHint ? (
+                <p className="paste-hint" role="status">
+                  {pasteHint}
+                </p>
+              ) : null}
               <div className="checker-meta">
                 <span id="checker-char-count">
                   {text.length} / {MAX_TEXT_CHARS} characters

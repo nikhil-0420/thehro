@@ -37,6 +37,17 @@ const VERDICT_META = {
   },
 };
 
+const SCAM_TYPE_LABELS = {
+  digital_arrest: 'Digital arrest scam',
+  kyc_bank: 'KYC or bank scam',
+  courier_parcel: 'Courier or parcel scam',
+  job_investment: 'Fake job or investment offer',
+  family_voice_clone: 'Family voice clone scam',
+  fake_link_website: 'Fake link or website',
+  other: 'Suspicious scam attempt',
+  none_detected: 'No clear scam type detected',
+};
+
 function formatTacticLabel(tactic) {
   return String(tactic || '')
     .replace(/_/g, ' ')
@@ -107,6 +118,7 @@ export function ResultView({ result, onReset }) {
 
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [reportCopied, setReportCopied] = useState(false);
 
   useEffect(() => {
     return () => {
@@ -155,10 +167,44 @@ export function ResultView({ result, onReset }) {
     }
   };
 
+  const handleCopy1930Report = async () => {
+    if (!navigator?.clipboard) return;
+    const now = new Date().toLocaleString('en-IN');
+    const scamTypeLabel =
+      SCAM_TYPE_LABELS[result?.scam_type] || 'Suspicious scam attempt';
+    const rawText = (result?.input_text || '').trim();
+    const senderText =
+      rawText.length > 600 ? `${rawText.slice(0, 600)}...` : rawText || 'Not provided';
+    const linksList = Array.isArray(result?.links) && result.links.length > 0
+      ? result.links.map((l) => l.url).filter(Boolean).join(', ')
+      : 'None';
+
+    const reportText = [
+      `Date & time: ${now}`,
+      `Scam type: ${scamTypeLabel}`,
+      `What the sender said: ${senderText}`,
+      `Links found: ${linksList}`,
+      'Reported via thehro',
+    ].join('\n');
+
+    try {
+      await navigator.clipboard.writeText(reportText);
+      setReportCopied(true);
+      setTimeout(() => setReportCopied(false), 2000);
+    } catch {
+      // Ignore clipboard failures silently
+    }
+  };
+
   const segments = buildHighlightedSegments(result?.input_text || '', result?.evidence || []);
   const whatsappUrl = result?.trusted_contact_message
     ? `https://wa.me/?text=${encodeURIComponent(result.trusted_contact_message)}`
     : null;
+
+  const engineNote =
+    result?.engine === 'rules_only'
+      ? 'Our AI was busy, so we used built-in scam rules. Treat this as a careful first check.'
+      : 'AI reading plus built-in scam rules.';
 
   return (
     <>
@@ -207,6 +253,9 @@ export function ResultView({ result, onReset }) {
                     <h1 id="result-headline" className="result-headline">
                       {result?.headline}
                     </h1>
+                    <p className="result-engine-note">
+                      <strong>How we checked this:</strong> {engineNote}
+                    </p>
                   </div>
                 </div>
 
@@ -414,6 +463,16 @@ export function ResultView({ result, onReset }) {
                     )}
                   </SpotlightCard>
                 ))}
+              </div>
+
+              <div className="report-1930-box">
+                <PillButton variant="secondary" onClick={handleCopy1930Report}>
+                  {reportCopied ? <CheckIcon /> : <CopyIcon />}
+                  <span>{reportCopied ? 'Copied' : 'Copy report for 1930'}</span>
+                </PillButton>
+                <p className="report-1930-note">
+                  Keep your screenshots and the number that contacted you.
+                </p>
               </div>
             </GlassCard>
           </Reveal>
