@@ -4,6 +4,7 @@ import {
   MAX_TEXT_CHARS,
   validateFileBeforeUpload,
 } from '../api/index.js';
+import { ENABLE_LIVE_GUARD } from '../config.js';
 import {
   ArrowRightIcon,
   CloseIcon,
@@ -32,6 +33,7 @@ export function HomeView({
   onFileChange,
   onSubmit,
   onOpenOnCall,
+  onOpenLiveGuard,
   textareaRef,
   inlineError,
 }) {
@@ -290,6 +292,15 @@ export function HomeView({
                 <span>On a call now</span>
               </PillButton>
             </div>
+
+            {ENABLE_LIVE_GUARD ? (
+              <div className="checker-submit-row">
+                <PillButton variant="secondary" onClick={onOpenLiveGuard}>
+                  <MicIcon />
+                  <span>Live call guard (beta)</span>
+                </PillButton>
+              </div>
+            ) : null}
 
             <p className="privacy-note">Nothing you share is stored.</p>
           </GlassCard>
