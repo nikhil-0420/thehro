@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { analyzeInput, STATIC_HELP_CONTACTS, USE_MOCK } from '../api/index.js';
 import { isLiveRecordingSupported, startLiveRecorder } from '../lib/liveRecorder.js';
 import {
@@ -517,7 +518,7 @@ export function LiveGuardView({
 
   // Full-screen red alert when risk >= 70 or scam_likely
   if (escalated) {
-    return (
+    const alertScreen = (
       <section
         className="live-alert-screen"
         role="alertdialog"
@@ -562,6 +563,10 @@ export function LiveGuardView({
         </div>
       </section>
     );
+
+    return typeof document !== 'undefined'
+      ? createPortal(alertScreen, document.body)
+      : alertScreen;
   }
 
   const isSuspicious = maxRisk >= 35;
