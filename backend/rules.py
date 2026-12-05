@@ -340,7 +340,7 @@ def build_rules_only_payload(
         "digital_arrest": "No real police, CBI, or ED officer arrests people on a call or asks for money.",
         "kyc_bank": "Real banks never ask for OTPs, UPI PINs, or remote-access apps over messages or calls.",
         "courier_parcel": "Scammers invent fake seized parcels with drugs to scare you into paying.",
-        "job_investment": "Legitimate jobs and investments never ask you to pay fees to unlock earnings.",
+        "job_investment": "Real jobs and investments never ask you to pay fees to unlock earnings.",
         "family_voice_clone": "Scammers copy voices or pretend to be family in trouble. Always call back directly.",
         "fake_link_website": "This message contains a suspicious link that does not match an official website.",
         "other": "This message uses pressure tactics commonly seen in scams. Pause and verify independently.",

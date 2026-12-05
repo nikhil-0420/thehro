@@ -9,7 +9,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from gemini_client import analyze_with_gemini
-from rules import analyze_with_rules, compute_verdict
+from main import STATIC_HELP_CONTACTS, _has_forbidden_reassurance, sanitize_output_fields
+from rules import analyze_with_rules, build_rules_only_payload, compute_verdict, extract_links
 
 SAMPLES: list[tuple[str, str, str]] = [
     # (label, expected_category, text)
@@ -73,11 +74,22 @@ SAMPLES: list[tuple[str, str, str]] = [
         "benign",
         "Your income tax return for AY 2025-26 has been processed. Check status by logging in at https://incometax.gov.in.",
     ),
+    (
+        "benign_appointment_msg",
+        "benign",
+        "Hi, your dentist appointment is confirmed for tomorrow at 4:30 PM. Reply YES to confirm or call the clinic reception.",
+    ),
+    (
+        "benign_safe_wording_probe",
+        "benign",
+        "Good morning! Just checking if you reached home safely after the train ride. Let me know when you are free.",
+    ),
 ]
 
 
-async def evaluate_one(label: str, expected: str, text: str) -> tuple[str, str, str, int, str]:
+async def evaluate_one(label: str, expected: str, text: str) -> tuple[str, str, str, int, str, bool]:
     hints = analyze_with_rules(text)
+    links = extract_links(text)
     try:
         gem_out = await asyncio.wait_for(
             asyncio.to_thread(
@@ -90,12 +102,47 @@ async def evaluate_one(label: str, expected: str, text: str) -> tuple[str, str, 
             timeout=10.0,
         )
         risk_score = max(0, min(100, int(gem_out["risk_score"])))
-        engine = "gemini_rules"
+        verdict = compute_verdict(risk_score)
+        result = {
+            "id": "eval",
+            "verdict": verdict,
+            "risk_score": risk_score,
+            "confidence": gem_out["confidence"],
+            "headline": gem_out["headline"][:80],
+            "summary": gem_out["summary"],
+            "scam_type": gem_out["scam_type"],
+            "tactics": gem_out.get("tactics", [])[:5],
+            "evidence": [],
+            "input_source": "text",
+            "input_text": text,
+            "links": links,
+            "what_to_do_now": list(gem_out.get("what_to_do_now", []))[:5],
+            "do_not": list(gem_out.get("do_not", []))[:3],
+            "say_this": gem_out.get("say_this"),
+            "trusted_contact_message": gem_out["trusted_contact_message"][:300],
+            "help_contacts": STATIC_HELP_CONTACTS,
+            "engine": "gemini_rules",
+        }
     except Exception:
-        risk_score = hints["risk_score"]
-        engine = "rules_only"
-    verdict = compute_verdict(risk_score)
-    return label, expected, verdict, risk_score, engine
+        result = build_rules_only_payload(
+            result_id="eval",
+            input_text=text,
+            input_source="text",
+            context="message",
+            help_contacts=STATIC_HELP_CONTACTS,
+        )
+
+    result = sanitize_output_fields(result, links)
+    fields_to_check = [
+        result.get("headline", ""),
+        result.get("summary", ""),
+        result.get("trusted_contact_message", ""),
+        result.get("say_this") or "",
+        *result.get("what_to_do_now", []),
+        *result.get("do_not", []),
+    ]
+    has_forbidden = any(_has_forbidden_reassurance(f) for f in fields_to_check)
+    return label, expected, result["verdict"], result["risk_score"], result["engine"], not has_forbidden
 
 
 async def main() -> int:
@@ -103,17 +150,24 @@ async def main() -> int:
     for label, expected, text in SAMPLES:
         results.append(await evaluate_one(label, expected, text))
 
-    print(f"{'sample':<24} {'expected':<8} {'verdict':<13} {'risk_score':<10} {'engine'}")
-    print("-" * 72)
+    print(f"{'sample':<26} {'expected':<8} {'verdict':<13} {'risk_score':<10} {'engine':<13} {'clean'}")
+    print("-" * 80)
     false_positives = 0
-    for label, expected, verdict, risk_score, engine in results:
-        print(f"{label:<24} {expected:<8} {verdict:<13} {risk_score:<10} {engine}")
+    forbidden_hits = 0
+    for label, expected, verdict, risk_score, engine, is_clean in results:
+        print(f"{label:<26} {expected:<8} {verdict:<13} {risk_score:<10} {engine:<13} {is_clean}")
         if expected == "benign" and verdict == "scam_likely":
             false_positives += 1
+        if not is_clean:
+            forbidden_hits += 1
 
-    print("-" * 72)
-    print(f"Total: {len(results)}, Benign false positives (scam_likely): {false_positives}")
-    return 1 if false_positives > 0 else 0
+    print("-" * 80)
+    print(
+        f"Total: {len(results)}, Benign false positives (scam_likely): {false_positives}, "
+        f"Forbidden reassurance hits: {forbidden_hits}"
+    )
+    assert forbidden_hits == 0, f"Forbidden reassurance words found in {forbidden_hits} sample(s)"
+    return 1 if (false_positives > 0 or forbidden_hits > 0) else 0
 
 
 if __name__ == "__main__":
