@@ -1,9 +1,10 @@
-const rawBaseUrl = import.meta.env.PROD
+const env = import.meta.env || {};
+const rawBaseUrl = env.PROD
   ? ''
-  : (import.meta.env.VITE_API_URL ?? 'http://localhost:8000');
+  : (env.VITE_API_URL ?? 'http://localhost:8000');
 
 export const API_BASE_URL = rawBaseUrl.replace(/\/+$/, '');
-export const USE_MOCK = String(import.meta.env.VITE_USE_MOCK).toLowerCase() === 'true';
+export const USE_MOCK = String(env.VITE_USE_MOCK).toLowerCase() === 'true';
 
 /**
  * Error thrown by the API client when a request fails or returns a non-2xx status.

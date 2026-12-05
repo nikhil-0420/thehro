@@ -121,8 +121,10 @@ flowchart TD
   - Verified live WAV audio upload (`audio/wav` -> `gemini_rules`, transcribed `input_text`, exact-substring quotes)
   - Verified invalid-key fallback (`engine: "rules_only"`, `200` for both text-only and unreadable file-only requests)
   - Verified `429 RATE_LIMITED` on the 61st request in 60 s and `GET /health/ai` diagnostics
-- **Frontend checks:**
-  - `npm run lint` (`oxlint`): **0 warnings, 0 errors** (`29` files, `104` rules)
+- **Automated tests & frontend checks:**
+  - `pytest -v` (`backend/tests/`): **12 / 12 passed** covering `rules.py`, `/health`, security headers, validation (`400`/`413`/`415`), quote & reassurance sanitization, `rules_only` fallback, `429` rate limit, and secret redaction
+  - `npm test` (`frontend/src/api/analyze.test.js`): **4 / 4 passed** covering client-side file & text validation
+  - `npm run lint` (`oxlint`): **0 warnings, 0 errors** (`30` files, `104` rules)
   - `npm run build` (`vite build`): **43 modules** transformed into `frontend/dist/`
 
 ---
@@ -160,13 +162,14 @@ The UI listens on `http://localhost:5173` and calls `http://localhost:8000` (or 
 
 ### 3. Verify
 ```powershell
-# Backend health & 24-sample evaluation
+# Backend unit/API tests, health & 24-sample evaluation
+cd backend; pytest -v
 Invoke-RestMethod -Uri http://127.0.0.1:8000/health
 Invoke-RestMethod -Uri http://127.0.0.1:8000/health/ai
 python backend/eval_samples.py
 
-# Frontend lint & build
-cd frontend; npm run lint; npm run build
+# Frontend tests, lint & build
+cd frontend; npm test; npm run lint; npm run build
 ```
 
 ---
