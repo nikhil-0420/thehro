@@ -1,25 +1,60 @@
-import { useState } from 'react';
-import { MAX_TEXT_CHARS } from '../api/index.js';
-import { ArrowRightIcon } from './Icons.jsx';
+import { useRef, useState } from 'react';
+import {
+  EXAMPLE_SCENARIOS,
+  MAX_TEXT_CHARS,
+  validateFileBeforeUpload,
+} from '../api/index.js';
+import {
+  ArrowRightIcon,
+  CloseIcon,
+  ImageIcon,
+  MicIcon,
+  PhoneIcon,
+} from './Icons.jsx';
 
 export function HomeView({
   text,
+  file,
   onTextChange,
+  onFileChange,
   onSubmit,
+  onOpenOnCall,
   textareaRef,
   inlineError,
 }) {
   const [localError, setLocalError] = useState('');
+  const imageInputRef = useRef(null);
+  const audioInputRef = useRef(null);
+
+  const handleFileSelect = (event) => {
+    const selected = event.target.files?.[0] || null;
+    event.target.value = '';
+    if (!selected) return;
+
+    const validationError = validateFileBeforeUpload(selected);
+    if (validationError) {
+      setLocalError(validationError.message);
+      return;
+    }
+    setLocalError('');
+    onFileChange(selected);
+  };
 
   const handleFormSubmit = (event) => {
     event.preventDefault();
-    if (!text.trim()) {
-      setLocalError('Please paste a message to check first.');
+    if (!text.trim() && !file) {
+      setLocalError('Please paste a message or upload a screenshot or voice note first.');
       textareaRef?.current?.focus();
       return;
     }
     setLocalError('');
     onSubmit();
+  };
+
+  const handleExampleClick = (example) => {
+    setLocalError('');
+    onTextChange(example.text);
+    textareaRef?.current?.focus();
   };
 
   const handleFocusChecker = () => {
@@ -75,6 +110,76 @@ export function HomeView({
               <span id="checker-char-count">
                 {text.length} / {MAX_TEXT_CHARS} characters
               </span>
+              <span>Max file size: 8 MB</span>
+            </div>
+          </div>
+
+          <div className="upload-row">
+            <input
+              ref={imageInputRef}
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              onChange={handleFileSelect}
+              hidden
+              aria-label="Upload screenshot"
+            />
+            <button
+              type="button"
+              className="upload-btn"
+              onClick={() => imageInputRef.current?.click()}
+            >
+              <ImageIcon />
+              <span>Upload screenshot</span>
+            </button>
+
+            <input
+              ref={audioInputRef}
+              type="file"
+              accept="audio/mpeg,audio/mp3,audio/wav,audio/mp4,audio/x-m4a,audio/webm,audio/ogg,.mp3,.wav,.m4a,.mp4,.webm,.ogg"
+              onChange={handleFileSelect}
+              hidden
+              aria-label="Upload voice note"
+            />
+            <button
+              type="button"
+              className="upload-btn"
+              onClick={() => audioInputRef.current?.click()}
+            >
+              <MicIcon />
+              <span>Upload voice note</span>
+            </button>
+          </div>
+
+          {file ? (
+            <div className="file-pill">
+              <span>
+                Attached: <strong>{file.name}</strong> (
+                {(file.size / (1024 * 1024)).toFixed(2)} MB)
+              </span>
+              <button
+                type="button"
+                className="file-pill__remove"
+                onClick={() => onFileChange(null)}
+                aria-label="Remove attached file"
+              >
+                <CloseIcon />
+              </button>
+            </div>
+          ) : null}
+
+          <div className="examples-section">
+            <p className="examples-label">Try an example:</p>
+            <div className="chips-wrap">
+              {EXAMPLE_SCENARIOS.map((example) => (
+                <button
+                  key={example.id}
+                  type="button"
+                  className="chip-btn"
+                  onClick={() => handleExampleClick(example)}
+                >
+                  {example.label}
+                </button>
+              ))}
             </div>
           </div>
 
@@ -96,6 +201,14 @@ export function HomeView({
             <button type="submit" className="btn-primary">
               <span>Check this now</span>
               <ArrowRightIcon />
+            </button>
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={onOpenOnCall}
+            >
+              <PhoneIcon />
+              <span>I&apos;m on a call right now</span>
             </button>
           </div>
 

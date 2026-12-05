@@ -1,29 +1,29 @@
 import { useEffect, useState } from 'react';
 import {
   AlertTriangleIcon,
+  CheckIcon,
   ChevronLeftIcon,
+  CopyIcon,
   ExternalLinkIcon,
   HelpCircleIcon,
   PhoneIcon,
   ShieldAlertIcon,
+  VolumeIcon,
 } from './Icons.jsx';
 
 const VERDICT_META = {
   scam_likely: {
     label: 'Scam likely',
-    color: 'var(--verdict-scam)',
     hex: '#FF5A5F',
     Icon: ShieldAlertIcon,
   },
   suspicious: {
     label: 'Suspicious',
-    color: 'var(--verdict-suspicious)',
     hex: '#F5B544',
     Icon: AlertTriangleIcon,
   },
   unclear: {
     label: 'Unclear — stay careful',
-    color: 'var(--verdict-unclear)',
     hex: '#AAB0C4',
     Icon: HelpCircleIcon,
   },
@@ -108,6 +108,8 @@ export function ResultView({ result, onReset }) {
   const [ringOffset, setRingOffset] = useState(
     prefersReduced ? targetOffset : circumference
   );
+  const [isSpeaking, setIsSpeaking] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     if (prefersReduced) return;
@@ -117,7 +119,57 @@ export function ResultView({ result, onReset }) {
     return () => cancelAnimationFrame(id);
   }, [prefersReduced, targetOffset]);
 
+  useEffect(() => {
+    return () => {
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+    };
+  }, []);
+
+  const speechSupported =
+    typeof window !== 'undefined' && 'speechSynthesis' in window;
+
+  const handleReadAloud = () => {
+    if (!speechSupported) return;
+    if (isSpeaking) {
+      window.speechSynthesis.cancel();
+      setIsSpeaking(false);
+      return;
+    }
+
+    window.speechSynthesis.cancel();
+    const stepsText = Array.isArray(result?.what_to_do_now)
+      ? `Do this now: ${result.what_to_do_now.join(' ')}`
+      : '';
+    const spokenText = `${verdict.label}. ${result?.headline || ''} ${result?.summary || ''} ${stepsText}`;
+
+    const utterance = new SpeechSynthesisUtterance(spokenText);
+    utterance.lang = 'en-IN';
+    utterance.rate = 0.95;
+    utterance.onend = () => setIsSpeaking(false);
+    utterance.onerror = () => setIsSpeaking(false);
+
+    setIsSpeaking(true);
+    window.speechSynthesis.speak(utterance);
+  };
+
+  const handleCopyTrusted = async () => {
+    const msg = result?.trusted_contact_message || '';
+    if (!msg || !navigator?.clipboard) return;
+    try {
+      await navigator.clipboard.writeText(msg);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Ignore clipboard failures silently
+    }
+  };
+
   const segments = buildHighlightedSegments(result?.input_text || '', result?.evidence || []);
+  const whatsappUrl = result?.trusted_contact_message
+    ? `https://wa.me/?text=${encodeURIComponent(result.trusted_contact_message)}`
+    : null;
 
   return (
     <div className="result-stack">
@@ -176,6 +228,18 @@ export function ResultView({ result, onReset }) {
               </div>
             </div>
           </div>
+
+          {speechSupported ? (
+            <button
+              type="button"
+              className="btn-black"
+              onClick={handleReadAloud}
+              aria-pressed={isSpeaking}
+            >
+              <VolumeIcon />
+              <span>{isSpeaking ? 'Stop reading' : 'Read aloud'}</span>
+            </button>
+          ) : null}
         </div>
 
         <h1 id="result-headline" className="result-headline">
@@ -219,11 +283,44 @@ export function ResultView({ result, onReset }) {
         </section>
       )}
 
+      {/* Tell someone you trust (WhatsApp + Copy) */}
+      {result?.trusted_contact_message ? (
+        <section
+          className="glass-panel result-section result-stagger"
+          style={{ animationDelay: '200ms' }}
+        >
+          <h2 className="result-section__title">Tell someone you trust</h2>
+          <p style={{ margin: '0 0 0.75rem', color: 'var(--silver)' }}>
+            Scammers want you to stay alone. Send this message to a family member or friend right now:
+          </p>
+          <div className="evidence-box" style={{ marginBottom: 0 }}>
+            {result.trusted_contact_message}
+          </div>
+          <div className="trusted-actions">
+            {whatsappUrl ? (
+              <a
+                href={whatsappUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-primary"
+              >
+                <span>Send on WhatsApp</span>
+                <ExternalLinkIcon />
+              </a>
+            ) : null}
+            <button type="button" className="btn-secondary" onClick={handleCopyTrusted}>
+              {copied ? <CheckIcon /> : <CopyIcon />}
+              <span>{copied ? 'Copied' : 'Copy message'}</span>
+            </button>
+          </div>
+        </section>
+      ) : null}
+
       {/* Evidence highlighted in user's text */}
       {result?.input_text && (
         <section
           className="glass-panel result-section result-stagger"
-          style={{ animationDelay: '200ms' }}
+          style={{ animationDelay: '240ms' }}
         >
           <h2 className="result-section__title">What we checked</h2>
           <div className="evidence-box">
@@ -253,7 +350,7 @@ export function ResultView({ result, onReset }) {
       {Array.isArray(result?.tactics) && result.tactics.length > 0 && (
         <section
           className="glass-panel result-section result-stagger"
-          style={{ animationDelay: '240ms' }}
+          style={{ animationDelay: '280ms' }}
         >
           <h2 className="result-section__title">Pressure tactics used</h2>
           <div className="tactics-grid">
@@ -271,7 +368,7 @@ export function ResultView({ result, onReset }) {
       {result?.say_this ? (
         <section
           className="glass-panel result-section result-stagger"
-          style={{ animationDelay: '280ms' }}
+          style={{ animationDelay: '320ms' }}
         >
           <h2 className="result-section__title">Say this if you are on the call</h2>
           <p className="say-this-quote">&ldquo;{result.say_this}&rdquo;</p>
@@ -282,7 +379,7 @@ export function ResultView({ result, onReset }) {
       {Array.isArray(result?.links) && result.links.length > 0 && (
         <section
           className="glass-panel result-section result-stagger"
-          style={{ animationDelay: '320ms' }}
+          style={{ animationDelay: '360ms' }}
         >
           <h2 className="result-section__title">Links found</h2>
           <div className="links-list">
@@ -302,7 +399,7 @@ export function ResultView({ result, onReset }) {
       {Array.isArray(result?.help_contacts) && result.help_contacts.length > 0 && (
         <section
           className="glass-panel result-section result-stagger"
-          style={{ animationDelay: '360ms' }}
+          style={{ animationDelay: '400ms' }}
         >
           <h2 className="result-section__title">Get help now</h2>
           <div className="help-cards-grid">

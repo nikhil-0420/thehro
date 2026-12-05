@@ -2,9 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import { analyzeInput, ApiError } from './api/index.js';
 import {
   ErrorState,
+  GetHelpView,
   HomeView,
   LayoutShell,
   LoadingState,
+  OnCallView,
   ResultView,
 } from './components/index.js';
 
@@ -18,6 +20,7 @@ function getRouteFromHash() {
 export function App() {
   const [route, setRoute] = useState(getRouteFromHash);
   const [text, setText] = useState('');
+  const [file, setFile] = useState(null);
   const [status, setStatus] = useState('idle'); // idle | loading | result | error
   const [result, setResult] = useState(null);
   const [errorState, setErrorState] = useState(null);
@@ -55,7 +58,7 @@ export function App() {
     setStatus('loading');
     setErrorState(null);
     try {
-      const data = await analyzeInput({ text });
+      const data = await analyzeInput({ text, file });
       setResult(data);
       setStatus('result');
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -76,6 +79,66 @@ export function App() {
     navigate('home');
   };
 
+  const renderContent = () => {
+    if (route === 'on-call') {
+      return (
+        <OnCallView
+          onBackHome={() => {
+            setStatus('idle');
+            navigate('home');
+          }}
+          onOpenHelp={() => {
+            setStatus('idle');
+            navigate('help');
+          }}
+        />
+      );
+    }
+
+    if (route === 'help') {
+      return (
+        <GetHelpView
+          onBackHome={() => {
+            setStatus('idle');
+            navigate('home');
+          }}
+        />
+      );
+    }
+
+    if (status === 'loading') {
+      return <LoadingState />;
+    }
+
+    if (status === 'error') {
+      return (
+        <ErrorState
+          code={errorState?.code}
+          message={errorState?.message}
+          onRetry={runAnalysis}
+          onBack={handleReset}
+        />
+      );
+    }
+
+    if (status === 'result' && result) {
+      return <ResultView result={result} onReset={handleReset} />;
+    }
+
+    return (
+      <HomeView
+        text={text}
+        file={file}
+        onTextChange={setText}
+        onFileChange={setFile}
+        onSubmit={runAnalysis}
+        onOpenOnCall={() => navigate('on-call')}
+        textareaRef={textareaRef}
+        inlineError={null}
+      />
+    );
+  };
+
   return (
     <LayoutShell
       currentRoute={route}
@@ -86,26 +149,7 @@ export function App() {
       }}
       onCheckNow={handleCheckNowNav}
     >
-      {status === 'loading' ? (
-        <LoadingState />
-      ) : status === 'error' ? (
-        <ErrorState
-          code={errorState?.code}
-          message={errorState?.message}
-          onRetry={runAnalysis}
-          onBack={handleReset}
-        />
-      ) : status === 'result' && result ? (
-        <ResultView result={result} onReset={handleReset} />
-      ) : (
-        <HomeView
-          text={text}
-          onTextChange={setText}
-          onSubmit={runAnalysis}
-          textareaRef={textareaRef}
-          inlineError={null}
-        />
-      )}
+      {renderContent()}
     </LayoutShell>
   );
 }
