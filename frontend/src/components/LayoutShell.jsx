@@ -87,6 +87,15 @@ export function LayoutShell({ currentRoute, onNavigate, onCheckNow, children }) 
         </div>
 
         <main className="app-main">{children}</main>
+
+        <footer className="app-footer">
+          <div className="app-footer__inner">
+            <p className="app-footer__text">
+              thehro gives guidance, not a guarantee. If in doubt, hang up and call 1930.
+            </p>
+            <p className="app-footer__meta">Built for PromptWars x Quad AI.</p>
+          </div>
+        </footer>
       </div>
     </>
   );

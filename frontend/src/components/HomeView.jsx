@@ -22,6 +22,9 @@ import {
   VerdictRing,
 } from './ui/index.js';
 
+const MARQUEE_TEXT =
+  'Digital arrest · KYC and bank · Courier and parcel · Fake job offers · Family voice clones · Fake police and CBI';
+
 export function HomeView({
   text,
   file,
@@ -249,6 +252,13 @@ export function HomeView({
           </GlassCard>
         </div>
       </section>
+
+      <div className="scam-marquee" aria-label="Common scam types checked">
+        <div className="scam-marquee__track">
+          <span>{MARQUEE_TEXT}</span>
+          <span aria-hidden="true">&nbsp;&middot;&nbsp;{MARQUEE_TEXT}</span>
+        </div>
+      </div>
 
       <section id="how-it-works" className="how-section" aria-labelledby="how-heading">
         <SectionHeading id="how-heading" title="How it works" />
