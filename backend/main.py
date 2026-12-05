@@ -1,7 +1,24 @@
-from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
+import asyncio
+import time
+import uuid
+from collections import defaultdict, deque
+from pathlib import Path
+from typing import Any
 
-app = FastAPI(title="Fraud Shield API")
+from fastapi import FastAPI, File, Form, Request, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
+
+from gemini_client import analyze_with_gemini
+from rules import (
+    analyze_with_rules,
+    build_rules_only_payload,
+    compute_verdict,
+    extract_links,
+)
+
+app = FastAPI(title="thehro API")
 
 app.add_middleware(
     CORSMiddleware,
@@ -11,8 +28,237 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+MAX_TEXT_LENGTH = 5000
+MAX_FILE_BYTES = 8 * 1024 * 1024  # 8 MB
+GEMINI_TIMEOUT_SECONDS = 10.0
+VALID_CONTEXTS = {"message", "on_call"}
+
+RATE_LIMIT_MAX_REQUESTS = 20
+RATE_LIMIT_WINDOW_SECONDS = 60.0
+_rate_buckets: dict[str, deque[float]] = defaultdict(deque)
+
+IMAGE_MIME_BY_EXT = {
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".webp": "image/webp",
+}
+AUDIO_MIME_BY_EXT = {
+    ".mp3": "audio/mpeg",
+    ".wav": "audio/wav",
+    ".m4a": "audio/mp4",
+    ".mp4": "audio/mp4",
+    ".webm": "audio/webm",
+    ".ogg": "audio/ogg",
+}
+ALLOWED_IMAGE_MIMES = {"image/png", "image/jpeg", "image/webp"}
+ALLOWED_AUDIO_MIMES = {
+    "audio/mpeg",
+    "audio/mp3",
+    "audio/wav",
+    "audio/x-wav",
+    "audio/mp4",
+    "audio/x-m4a",
+    "audio/m4a",
+    "audio/webm",
+    "audio/ogg",
+    "video/webm",  # MediaRecorder audio-only blobs often carry video/webm
+}
+
+STATIC_HELP_CONTACTS = [
+    {
+        "name": "National Cyber Crime Helpline",
+        "type": "call",
+        "value": "1930",
+        "note": "Free. Report fraud as early as possible.",
+    },
+    {
+        "name": "Report online",
+        "type": "link",
+        "value": "https://cybercrime.gov.in",
+        "note": "Official cyber crime portal.",
+    },
+    {
+        "name": "Your bank",
+        "type": "text",
+        "value": "Use the number on the back of your card",
+        "note": "Ask them to block your card or freeze transfers.",
+    },
+]
+
+
+class APIError(Exception):
+    def __init__(self, status_code: int, code: str, message: str) -> None:
+        self.status_code = status_code
+        self.code = code
+        self.message = message
+
+
+def _check_rate_limit(request: Request) -> None:
+    forwarded = request.headers.get("x-forwarded-for", "").split(",")[0].strip()
+    client_ip = forwarded or (request.client.host if request.client else "unknown")
+    now = time.monotonic()
+    bucket = _rate_buckets[client_ip]
+    cutoff = now - RATE_LIMIT_WINDOW_SECONDS
+    while bucket and bucket[0] < cutoff:
+        bucket.popleft()
+    if len(bucket) >= RATE_LIMIT_MAX_REQUESTS:
+        raise APIError(429, "RATE_LIMITED", "Too many requests. Please wait a minute and try again.")
+    bucket.append(now)
+
+
+def _resolve_media(upload: UploadFile) -> tuple[str, str]:
+    """Return (input_source, normalized_mime_type) or raise APIError(415)."""
+    content_type = (upload.content_type or "").split(";")[0].strip().lower()
+    ext = Path(upload.filename or "").suffix.lower()
+
+    if content_type in ALLOWED_IMAGE_MIMES or ext in IMAGE_MIME_BY_EXT:
+        mime = content_type if content_type in ALLOWED_IMAGE_MIMES else IMAGE_MIME_BY_EXT[ext]
+        return "image", mime
+
+    if content_type in ALLOWED_AUDIO_MIMES or ext in AUDIO_MIME_BY_EXT:
+        if ext in AUDIO_MIME_BY_EXT:
+            mime = AUDIO_MIME_BY_EXT[ext]
+        elif content_type == "video/webm":
+            mime = "audio/webm"
+        elif content_type in {"audio/mp3"}:
+            mime = "audio/mpeg"
+        elif content_type in {"audio/x-wav"}:
+            mime = "audio/wav"
+        elif content_type in {"audio/x-m4a", "audio/m4a"}:
+            mime = "audio/mp4"
+        else:
+            mime = content_type
+        return "audio", mime
+
+    raise APIError(
+        415,
+        "UNSUPPORTED_TYPE",
+        "Unsupported file type. Upload PNG, JPEG, WEBP images or MP3, WAV, M4A, WEBM, OGG audio.",
+    )
+
+
+@app.exception_handler(APIError)
+async def api_error_handler(_request: Request, exc: APIError) -> JSONResponse:
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={"error": {"code": exc.code, "message": exc.message}},
+    )
+
+
+@app.exception_handler(Exception)
+async def unhandled_error_handler(_request: Request, _exc: Exception) -> JSONResponse:
+    return JSONResponse(
+        status_code=500,
+        content={"error": {"code": "INTERNAL", "message": "Something went wrong. Please try again."}},
+    )
+
 
 @app.get("/health")
 def health() -> dict[str, str]:
     """Health check endpoint."""
     return {"status": "ok"}
+
+
+@app.post("/api/analyze")
+async def analyze(
+    request: Request,
+    text: str | None = Form(default=None),
+    file: UploadFile | None = File(default=None),
+    context: str = Form(default="message"),
+) -> dict[str, Any]:
+    """Analyze a suspicious message, screenshot, or audio recording."""
+    _check_rate_limit(request)
+
+    if context not in VALID_CONTEXTS:
+        raise APIError(400, "BAD_REQUEST", "context must be 'message' or 'on_call'.")
+
+    cleaned_text = text.strip() if text else ""
+    if not cleaned_text and file is None:
+        raise APIError(400, "BAD_REQUEST", "Please provide either text or a file to analyze.")
+
+    if len(cleaned_text) > MAX_TEXT_LENGTH:
+        raise APIError(400, "BAD_REQUEST", f"Text must be {MAX_TEXT_LENGTH} characters or fewer.")
+
+    file_bytes: bytes | None = None
+    mime_type: str | None = None
+    input_source = "text"
+
+    if file is not None:
+        input_source, mime_type = _resolve_media(file)
+        file_bytes = await file.read(MAX_FILE_BYTES + 1)
+        if len(file_bytes) > MAX_FILE_BYTES:
+            raise APIError(413, "FILE_TOO_LARGE", "File must be 8 MB or smaller.")
+        if len(file_bytes) == 0 and not cleaned_text:
+            raise APIError(400, "BAD_REQUEST", "Uploaded file is empty.")
+        if len(file_bytes) == 0:
+            file_bytes = None
+            mime_type = None
+            input_source = "text"
+
+    result_id = f"an_{uuid.uuid4().hex[:8]}"
+    rules_hints = analyze_with_rules(cleaned_text) if cleaned_text else None
+
+    try:
+        gem_out = await asyncio.wait_for(
+            asyncio.to_thread(
+                analyze_with_gemini,
+                text=cleaned_text,
+                context=context,
+                rules_hints=rules_hints,
+                file_bytes=file_bytes,
+                mime_type=mime_type,
+            ),
+            timeout=GEMINI_TIMEOUT_SECONDS,
+        )
+    except Exception:
+        return build_rules_only_payload(
+            result_id=result_id,
+            input_text=cleaned_text,
+            input_source=input_source,
+            context=context,
+            help_contacts=STATIC_HELP_CONTACTS,
+        )
+
+    final_input_text = cleaned_text or (gem_out.get("input_text") or "").strip()
+    risk_score = max(0, min(100, int(gem_out["risk_score"])))
+    verdict = compute_verdict(risk_score)
+
+    # Keep only evidence quotes that are exact substrings of input_text.
+    verified_evidence = [
+        {"quote": item["quote"], "reason": item["reason"]}
+        for item in gem_out.get("evidence", [])
+        if item.get("quote") and item["quote"] in final_input_text
+    ][:5]
+
+    what_to_do_now = list(gem_out.get("what_to_do_now", []))
+    if context == "on_call":
+        first = what_to_do_now[0].lower() if what_to_do_now else ""
+        if not any(kw in first for kw in ("hang up", "end the call", "disconnect", "cut the call")):
+            what_to_do_now.insert(0, "Hang up or end the call right now.")
+
+    return {
+        "id": result_id,
+        "verdict": verdict,
+        "risk_score": risk_score,
+        "confidence": gem_out["confidence"],
+        "headline": gem_out["headline"][:80],
+        "summary": gem_out["summary"],
+        "scam_type": gem_out["scam_type"],
+        "tactics": gem_out.get("tactics", [])[:5],
+        "evidence": verified_evidence,
+        "input_source": input_source,
+        "input_text": final_input_text,
+        "links": extract_links(final_input_text),
+        "what_to_do_now": what_to_do_now[:5],
+        "do_not": list(gem_out.get("do_not", []))[:3],
+        "say_this": gem_out.get("say_this"),
+        "trusted_contact_message": gem_out["trusted_contact_message"][:300],
+        "help_contacts": STATIC_HELP_CONTACTS,
+        "engine": "gemini_rules",
+    }
+
+
+_STATIC_DIR = Path(__file__).parent / "static"
+if _STATIC_DIR.exists():
+    app.mount("/", StaticFiles(directory=_STATIC_DIR, html=True), name="static")
