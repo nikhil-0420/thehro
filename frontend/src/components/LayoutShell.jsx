@@ -2,11 +2,22 @@ import { useEffect, useState } from 'react';
 import { ArrowRightIcon, BrandMarkIcon } from './Icons.jsx';
 import { PillButton } from './ui/index.js';
 
+const LARGE_TEXT_KEY = 'thehro_large_text';
+
+function readInitialLargeText() {
+  try {
+    return window.localStorage.getItem(LARGE_TEXT_KEY) === 'true';
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Shared fluted-glass shell and floating glass pill navigation bar.
  */
 export function LayoutShell({ currentRoute, onNavigate, onCheckNow, children }) {
   const [scrolled, setScrolled] = useState(false);
+  const [largeText, setLargeText] = useState(readInitialLargeText);
 
   useEffect(() => {
     const onScroll = () => {
@@ -16,6 +27,16 @@ export function LayoutShell({ currentRoute, onNavigate, onCheckNow, children }) 
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.toggle('text-large', largeText);
+    try {
+      window.localStorage.setItem(LARGE_TEXT_KEY, String(largeText));
+    } catch {
+      // Ignore storage errors (private mode, disabled storage)
+    }
+  }, [largeText]);
 
   const handleNavClick = (event, route) => {
     event.preventDefault();
@@ -73,15 +94,27 @@ export function LayoutShell({ currentRoute, onNavigate, onCheckNow, children }) 
                 </a>
               </nav>
 
-              <PillButton
-                variant="primary"
-                hasArrow
-                className="nav-cta"
-                onClick={onCheckNow}
-              >
-                <span>Check now</span>
-                <ArrowRightIcon />
-              </PillButton>
+              <div className="nav-actions">
+                <PillButton
+                  variant="secondary"
+                  className="text-size-btn"
+                  onClick={() => setLargeText((prev) => !prev)}
+                  aria-pressed={largeText}
+                  aria-label={largeText ? 'Use normal text size' : 'Use larger text size'}
+                >
+                  {largeText ? 'A' : 'A+'}
+                </PillButton>
+
+                <PillButton
+                  variant="primary"
+                  hasArrow
+                  className="nav-cta"
+                  onClick={onCheckNow}
+                >
+                  <span>Check now</span>
+                  <ArrowRightIcon />
+                </PillButton>
+              </div>
             </div>
           </header>
         </div>

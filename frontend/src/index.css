@@ -30,10 +30,14 @@ html {
   background-color: var(--ink);
   color: var(--silver);
   font-family: var(--font-sans);
-  font-size: 18px;
+  font-size: 112.5%;
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+html.text-large {
+  font-size: 125%;
 }
 
 body {
@@ -130,8 +134,14 @@ body::after {
   position: sticky;
   top: 0;
   z-index: 20;
-  padding: 0.85rem 1rem 0;
+  padding: 0.75rem 0.65rem 0;
   pointer-events: none;
+}
+
+@media (min-width: 640px) {
+  .top-nav-wrap {
+    padding: 0.85rem 1rem 0;
+  }
 }
 
 .top-nav {
@@ -222,10 +232,33 @@ body::after {
   }
 }
 
+.nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-shrink: 0;
+}
+
+.text-size-btn {
+  min-height: 48px;
+  min-width: 48px;
+  padding: 0 0.75rem;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
 .nav-cta {
   min-height: 48px;
-  padding: 0 1.15rem;
-  font-size: 0.95rem;
+  padding: 0 0.9rem;
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+
+@media (min-width: 640px) {
+  .nav-cta {
+    padding: 0 1.15rem;
+    font-size: 0.95rem;
+  }
 }
 
 .app-main {
@@ -1626,8 +1659,9 @@ body::after {
 
 .mobile-action-bar__btn {
   min-height: 52px;
-  padding: 0.55rem 0.85rem;
-  font-size: 0.95rem;
+  padding: 0.55rem 0.75rem;
+  font-size: 0.9rem;
+  line-height: 1.2;
   text-align: center;
 }
 
