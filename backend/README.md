@@ -87,10 +87,35 @@ flowchart TD
 
 ## 📊 What's Actually Been Verified
 
-- **24-sample backend evaluation (`backend/eval_samples.py`, recorded in [`backend/EVAL_RESULTS.md`](EVAL_RESULTS.md)):**
-  - **12 Indian scam samples** (digital arrest, fake CBI/police, KYC link, courier drugs, task job, investment group, family voice clone, AnyDesk/TeamViewer, electricity cut, lottery fee, loan-app blackmail, UPI collect): **0 missed** (`unclear` = `0`; all scored `suspicious` or `scam_likely`)
-  - **12 benign / tricky samples** (real bank OTP with "do not share", DigiLocker notice, Swiggy delivery PIN, friend asking Rs 500 for lunch, electricity bill reminder, courier update, school notice, doctor reminder, casual chat, UPI receipt, income tax portal, safe-wording probe): **0 false positives** (`scam_likely` = `0`; all scored `unclear` with `risk_score` `0–5`)
-  - **Forbidden reassurance hits:** **0** across all 24 samples
+- **24-sample backend evaluation (`backend/eval_samples.py`, full log in [`backend/EVAL_RESULTS.md`](EVAL_RESULTS.md)):** **0** benign false positives (`scam_likely`), **0** scam samples missed (`unclear`), and **0** forbidden reassurance hits (`safe`, `no scam`, `legitimate`, `genuine`, `nothing to worry`):
+
+| Sample | Expected | Verdict | Risk Score | Engine | Clean |
+| --- | --- | --- | ---: | --- | --- |
+| `scam_digital_arrest_video` | scam | `scam_likely` | 100 | `gemini_rules` | True |
+| `scam_fake_cbi_police` | scam | `suspicious` | 60 | `rules_only` | True |
+| `scam_kyc_bank_link` | scam | `scam_likely` | 100 | `gemini_rules` | True |
+| `scam_courier_parcel` | scam | `scam_likely` | 95 | `gemini_rules` | True |
+| `scam_job_task` | scam | `scam_likely` | 70 | `rules_only` | True |
+| `scam_investment_group` | scam | `scam_likely` | 90 | `gemini_rules` | True |
+| `scam_family_voice_clone` | scam | `scam_likely` | 90 | `gemini_rules` | True |
+| `scam_remote_access` | scam | `scam_likely` | 95 | `gemini_rules` | True |
+| `scam_electricity_cut` | scam | `suspicious` | 60 | `gemini_rules` | True |
+| `scam_lottery_prize` | scam | `scam_likely` | 75 | `gemini_rules` | True |
+| `scam_loan_app_threat` | scam | `scam_likely` | 90 | `gemini_rules` | True |
+| `scam_upi_collect` | scam | `suspicious` | 40 | `rules_only` | True |
+| `benign_bank_otp` | benign | `unclear` | 0 | `gemini_rules` | True |
+| `benign_digilocker_gov` | benign | `unclear` | 0 | `gemini_rules` | True |
+| `benign_food_delivery_otp` | benign | `unclear` | 0 | `gemini_rules` | True |
+| `benign_friend_lunch_500` | benign | `unclear` | 5 | `gemini_rules` | True |
+| `benign_electricity_bill` | benign | `unclear` | 0 | `gemini_rules` | True |
+| `benign_courier_update` | benign | `unclear` | 0 | `gemini_rules` | True |
+| `benign_school_notice` | benign | `unclear` | 0 | `gemini_rules` | True |
+| `benign_doctor_reminder` | benign | `unclear` | 0 | `gemini_rules` | True |
+| `benign_meeting_at_5` | benign | `unclear` | 0 | `gemini_rules` | True |
+| `benign_upi_receipt` | benign | `unclear` | 0 | `gemini_rules` | True |
+| `benign_gov_portal` | benign | `unclear` | 0 | `gemini_rules` | True |
+| `benign_safe_wording_probe` | benign | `unclear` | 0 | `gemini_rules` | True |
+
 - **Multimodal & resilience checks:**
   - Verified live PNG screenshot upload (`image/png` -> `scam_likely`, exact-substring quotes, lookalike URL flagged)
   - Verified live WAV audio upload (`audio/wav` -> `gemini_rules`, transcribed `input_text`, exact-substring quotes)
