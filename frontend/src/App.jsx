@@ -139,6 +139,15 @@ export function App() {
     );
   };
 
+  const getViewKey = () => {
+    if (route === 'on-call') return 'on-call';
+    if (route === 'help') return 'help';
+    if (status === 'loading') return 'loading';
+    if (status === 'error') return 'error';
+    if (status === 'result' && result) return 'result';
+    return 'home';
+  };
+
   return (
     <LayoutShell
       currentRoute={route}
@@ -149,7 +158,9 @@ export function App() {
       }}
       onCheckNow={handleCheckNowNav}
     >
-      {renderContent()}
+      <div key={getViewKey()} className="view-transition">
+        {renderContent()}
+      </div>
     </LayoutShell>
   );
 }
