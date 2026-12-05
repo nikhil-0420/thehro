@@ -90,6 +90,7 @@ def analyze_with_gemini(
     rules_hints: dict[str, Any] | None,
     file_bytes: bytes | None = None,
     mime_type: str | None = None,
+    timeout_seconds: float = 10.0,
 ) -> dict[str, Any]:
     """Call Gemini with structured output, treating user input as untrusted data."""
     client = get_gemini_client()
@@ -120,7 +121,7 @@ def analyze_with_gemini(
             response_mime_type="application/json",
             response_schema=GeminiAnalysisOutput,
             temperature=0.1,
-            http_options=types.HttpOptions(timeout=10_000),
+            http_options=types.HttpOptions(timeout=int(timeout_seconds * 1000)),
         ),
     )
 

@@ -14,6 +14,7 @@ from gemini_client import analyze_with_gemini
 from rules import (
     analyze_with_rules,
     build_rules_only_payload,
+    build_unreadable_file_payload,
     compute_verdict,
     extract_links,
 )
@@ -30,7 +31,8 @@ app.add_middleware(
 
 MAX_TEXT_LENGTH = 5000
 MAX_FILE_BYTES = 8 * 1024 * 1024  # 8 MB
-GEMINI_TIMEOUT_SECONDS = 10.0
+GEMINI_TEXT_TIMEOUT_SECONDS = 10.0
+GEMINI_FILE_TIMEOUT_SECONDS = 25.0
 VALID_CONTEXTS = {"message", "on_call"}
 
 RATE_LIMIT_MAX_REQUESTS = 60
@@ -197,6 +199,7 @@ async def analyze(
 
     result_id = f"an_{uuid.uuid4().hex[:8]}"
     rules_hints = analyze_with_rules(cleaned_text) if cleaned_text else None
+    timeout_seconds = GEMINI_FILE_TIMEOUT_SECONDS if file_bytes is not None else GEMINI_TEXT_TIMEOUT_SECONDS
 
     try:
         gem_out = await asyncio.wait_for(
@@ -207,10 +210,18 @@ async def analyze(
                 rules_hints=rules_hints,
                 file_bytes=file_bytes,
                 mime_type=mime_type,
+                timeout_seconds=timeout_seconds,
             ),
-            timeout=GEMINI_TIMEOUT_SECONDS,
+            timeout=timeout_seconds,
         )
     except Exception:
+        if not cleaned_text and file_bytes is not None:
+            return build_unreadable_file_payload(
+                result_id=result_id,
+                input_source=input_source,
+                context=context,
+                help_contacts=STATIC_HELP_CONTACTS,
+            )
         return build_rules_only_payload(
             result_id=result_id,
             input_text=cleaned_text,
