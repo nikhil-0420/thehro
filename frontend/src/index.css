@@ -515,7 +515,7 @@ body::after {
 }
 
 .ui-ring__sub {
-  font-size: 0.75rem;
+  font-size: 0.89rem;
   font-weight: 500;
   color: #4B5563;
   margin-top: 2px;
@@ -778,7 +778,7 @@ body::after {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 0.85rem;
+  font-size: 0.9rem;
   color: var(--silver);
   margin-top: 0.35rem;
 }
@@ -833,8 +833,8 @@ body::after {
 }
 
 .file-pill__remove {
-  min-width: 36px;
-  min-height: 36px;
+  min-width: 48px;
+  min-height: 48px;
   border-radius: 50%;
   border: none;
   background: rgba(255, 255, 255, 0.12);
@@ -852,7 +852,7 @@ body::after {
 }
 
 .examples-label {
-  font-size: 0.88rem;
+  font-size: 0.92rem;
   color: var(--silver);
   margin: 0;
 }
@@ -896,7 +896,7 @@ body::after {
 
 .privacy-note {
   margin: 0;
-  font-size: 0.88rem;
+  font-size: 0.92rem;
   color: var(--silver);
   text-align: center;
 }
