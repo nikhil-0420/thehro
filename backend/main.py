@@ -13,8 +13,6 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from gemini_client import analyze_with_gemini, check_gemini_health, redact_secrets
-
-logger = logging.getLogger("thehro")
 from rules import (
     analyze_with_rules,
     build_rules_only_payload,
@@ -22,6 +20,8 @@ from rules import (
     compute_verdict,
     extract_links,
 )
+
+logger = logging.getLogger("thehro")
 
 app = FastAPI(title="thehro API")
 
@@ -32,6 +32,17 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.middleware("http")
+async def add_security_headers(request: Request, call_next: Any) -> Any:
+    """Attach baseline defensive security headers to every HTTP response."""
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "no-referrer")
+    response.headers.setdefault("Permissions-Policy", "camera=(), geolocation=()")
+    return response
 
 MAX_TEXT_LENGTH = 5000
 MAX_FILE_BYTES = 8 * 1024 * 1024  # 8 MB
@@ -189,8 +200,14 @@ def sanitize_output_fields(result: dict[str, Any], links: list[dict[str, str]]) 
 def _check_rate_limit(request: Request) -> None:
     client_ip = request.client.host if request.client else "unknown"
     now = time.monotonic()
-    bucket = _rate_buckets[client_ip]
     cutoff = now - RATE_LIMIT_WINDOW_SECONDS
+
+    if len(_rate_buckets) > 1024:
+        stale_ips = [ip for ip, b in _rate_buckets.items() if not b or b[-1] < cutoff]
+        for ip in stale_ips:
+            del _rate_buckets[ip]
+
+    bucket = _rate_buckets[client_ip]
     while bucket and bucket[0] < cutoff:
         bucket.popleft()
     if len(bucket) >= RATE_LIMIT_MAX_REQUESTS:

@@ -64,6 +64,9 @@ export function LayoutShell({ currentRoute, onNavigate, onCheckNow, children }) 
       </div>
 
       <div className="app-shell">
+        <a href="#main-content" className="skip-link">
+          Skip to main content
+        </a>
         <div className="top-nav-wrap">
           <header className={`top-nav ${scrolled ? 'top-nav--scrolled' : ''}`}>
             <div className="top-nav__inner">
@@ -119,7 +122,9 @@ export function LayoutShell({ currentRoute, onNavigate, onCheckNow, children }) 
           </header>
         </div>
 
-        <main className="app-main">{children}</main>
+        <main id="main-content" className="app-main" tabIndex={-1}>
+          {children}
+        </main>
 
         <footer className="app-footer">
           <div className="app-footer__inner">
