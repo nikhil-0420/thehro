@@ -88,6 +88,8 @@ export function LiveGuardView({
 
   const mountedRef = useRef(true);
   const recorderRef = useRef(null);
+  const speechRecRef = useRef(null);
+  const speechActiveRef = useRef(false);
   const autoStopTimerRef = useRef(null);
   const mockTimersRef = useRef([]);
   const inFlightRef = useRef(false);
@@ -110,6 +112,15 @@ export function LiveGuardView({
 
   const teardownCapture = useCallback(() => {
     clearAllTimers();
+    speechActiveRef.current = false;
+    if (speechRecRef.current) {
+      try {
+        speechRecRef.current.stop();
+      } catch {
+        // Ignore speech recognition stop errors
+      }
+      speechRecRef.current = null;
+    }
     if (recorderRef.current) {
       recorderRef.current.stop();
       recorderRef.current = null;
@@ -177,6 +188,86 @@ export function LiveGuardView({
     }
   }, []);
 
+  const startBrowserSpeechFallback = useCallback(() => {
+    if (speechActiveRef.current || !mountedRef.current || stoppingRef.current) return false;
+    const SpeechRec =
+      typeof window !== 'undefined' &&
+      (window.SpeechRecognition || window.webkitSpeechRecognition);
+    if (!SpeechRec) return false;
+
+    // Release MediaRecorder mic before starting SpeechRecognition
+    if (recorderRef.current) {
+      recorderRef.current.stop();
+      recorderRef.current = null;
+    }
+    queuedFileRef.current = null;
+
+    const recognition = new SpeechRec();
+    recognition.continuous = true;
+    recognition.interimResults = false;
+    recognition.lang = 'en-IN';
+    speechActiveRef.current = true;
+    speechRecRef.current = recognition;
+
+    recognition.onresult = async (event) => {
+      if (!mountedRef.current || stoppingRef.current) return;
+      let transcript = '';
+      for (let i = event.resultIndex; i < event.results.length; i += 1) {
+        if (event.results[i].isFinal) {
+          transcript += ` ${event.results[i][0]?.transcript || ''}`;
+        }
+      }
+      const cleaned = transcript.trim();
+      if (!cleaned) return;
+
+      try {
+        if (mountedRef.current) setAnalyzingChunk(true);
+        const textRes = await analyzeInput({ text: cleaned, context: 'on_call' });
+        if (mountedRef.current) {
+          setReconnecting(false);
+          applyChunkResult(textRes);
+        }
+      } catch {
+        // Keep listening even if one transcript chunk fails
+      } finally {
+        if (mountedRef.current) setAnalyzingChunk(false);
+      }
+    };
+
+    recognition.onerror = (event) => {
+      if (event?.error === 'not-allowed' || event?.error === 'service-not-allowed') {
+        speechActiveRef.current = false;
+        if (mountedRef.current) {
+          setChunkNotice(
+            'Browser speech recognition was blocked. Use the Yes/No call checklist if you need immediate help.'
+          );
+        }
+      }
+    };
+
+    recognition.onend = () => {
+      if (speechActiveRef.current && mountedRef.current && !stoppingRef.current) {
+        try {
+          recognition.start();
+        } catch {
+          // Ignore restart race errors
+        }
+      }
+    };
+
+    try {
+      recognition.start();
+      if (mountedRef.current) {
+        setChunkNotice('Using browser speech recognition (live audio AI is unavailable).');
+      }
+      return true;
+    } catch {
+      speechActiveRef.current = false;
+      speechRecRef.current = null;
+      return false;
+    }
+  }, [applyChunkResult]);
+
   const processFile = useCallback(
     async (file) => {
       if (!mountedRef.current || stoppingRef.current) return;
@@ -199,6 +290,11 @@ export function LiveGuardView({
             consecutiveFailuresRef.current = 0;
             if (mountedRef.current) {
               setReconnecting(false);
+              if (res?.engine === 'rules_only' && !(res?.input_text || '').trim()) {
+                if (startBrowserSpeechFallback()) {
+                  return;
+                }
+              }
               applyChunkResult(res);
             }
           } catch (err) {
@@ -220,7 +316,7 @@ export function LiveGuardView({
         }
       }
     },
-    [applyChunkResult]
+    [applyChunkResult, startBrowserSpeechFallback]
   );
 
   const handleStop = useCallback(async () => {
