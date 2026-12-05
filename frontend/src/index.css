@@ -126,24 +126,50 @@ body::after {
   flex-direction: column;
 }
 
-.top-nav {
+.top-nav-wrap {
   position: sticky;
   top: 0;
   z-index: 20;
+  padding: 0.85rem 1rem 0;
+  pointer-events: none;
+}
+
+.top-nav {
+  pointer-events: auto;
+  max-width: 960px;
+  margin: 0 auto;
+  border-radius: var(--radius-pill);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
-  background: rgba(3, 4, 7, 0.35);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(3, 4, 7, 0.42);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    0 18px 48px rgba(0, 0, 0, 0.48);
+  transition: max-width 200ms ease, padding 200ms ease, background-color 200ms ease;
+}
+
+.top-nav--scrolled {
+  max-width: 880px;
+  background: rgba(3, 4, 7, 0.65);
 }
 
 .top-nav__inner {
-  max-width: 1180px;
-  margin: 0 auto;
-  padding: 0.9rem 1.25rem;
+  padding: 0.45rem 0.55rem 0.45rem 1rem;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
+}
+
+.top-nav--scrolled .top-nav__inner {
+  padding: 0.35rem 0.45rem 0.35rem 0.9rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .top-nav {
+    transition: none;
+  }
 }
 
 .brand-link {
@@ -199,27 +225,7 @@ body::after {
 .nav-cta {
   min-height: 48px;
   padding: 0 1.15rem;
-  border-radius: var(--radius-pill);
-  background: var(--white);
-  color: var(--ink);
-  font: inherit;
   font-size: 0.95rem;
-  font-weight: 600;
-  border: none;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  text-decoration: none;
-  transition: transform 150ms ease, opacity 150ms ease;
-}
-
-.nav-cta:hover {
-  opacity: 0.92;
-}
-
-.nav-cta:active {
-  transform: scale(0.98);
 }
 
 .app-main {

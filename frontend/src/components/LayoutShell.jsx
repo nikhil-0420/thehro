@@ -1,9 +1,22 @@
+import { useEffect, useState } from 'react';
 import { ArrowRightIcon, BrandMarkIcon } from './Icons.jsx';
+import { PillButton } from './ui/index.js';
 
 /**
- * Shared fluted-glass shell and top navigation bar.
+ * Shared fluted-glass shell and floating glass pill navigation bar.
  */
 export function LayoutShell({ currentRoute, onNavigate, onCheckNow, children }) {
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => {
+      setScrolled(window.scrollY > 24);
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
   const handleNavClick = (event, route) => {
     event.preventDefault();
     onNavigate(route);
@@ -30,45 +43,48 @@ export function LayoutShell({ currentRoute, onNavigate, onCheckNow, children }) 
       </div>
 
       <div className="app-shell">
-        <header className="top-nav">
-          <div className="top-nav__inner">
-            <a
-              href="#/"
-              className="brand-link"
-              onClick={(e) => handleNavClick(e, 'home')}
-              aria-label="thehro home"
-            >
-              <BrandMarkIcon />
-              <span>thehro</span>
-            </a>
-
-            <nav className="nav-links" aria-label="Primary">
+        <div className="top-nav-wrap">
+          <header className={`top-nav ${scrolled ? 'top-nav--scrolled' : ''}`}>
+            <div className="top-nav__inner">
               <a
-                href="#how-it-works"
-                className="nav-link"
-                onClick={handleHowClick}
+                href="#/"
+                className="brand-link"
+                onClick={(e) => handleNavClick(e, 'home')}
+                aria-label="thehro home"
               >
-                How it works
+                <BrandMarkIcon />
+                <span>thehro</span>
               </a>
-              <a
-                href="#/help"
-                className={`nav-link ${currentRoute === 'help' ? 'nav-link--active' : ''}`}
-                onClick={(e) => handleNavClick(e, 'help')}
-              >
-                Get help
-              </a>
-            </nav>
 
-            <button
-              type="button"
-              className="nav-cta"
-              onClick={onCheckNow}
-            >
-              <span>Check now</span>
-              <ArrowRightIcon />
-            </button>
-          </div>
-        </header>
+              <nav className="nav-links" aria-label="Primary">
+                <a
+                  href="#how-it-works"
+                  className="nav-link"
+                  onClick={handleHowClick}
+                >
+                  How it works
+                </a>
+                <a
+                  href="#/help"
+                  className={`nav-link ${currentRoute === 'help' ? 'nav-link--active' : ''}`}
+                  onClick={(e) => handleNavClick(e, 'help')}
+                >
+                  Get help
+                </a>
+              </nav>
+
+              <PillButton
+                variant="primary"
+                hasArrow
+                className="nav-cta"
+                onClick={onCheckNow}
+              >
+                <span>Check now</span>
+                <ArrowRightIcon />
+              </PillButton>
+            </div>
+          </header>
+        </div>
 
         <main className="app-main">{children}</main>
       </div>
