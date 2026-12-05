@@ -1,11 +1,23 @@
 /**
- * Reusable loading indicator for async views and sections.
+ * Calm, reassuring loading view with a slim progress line.
  */
-export function LoadingState({ message = 'Loading...' }) {
+export function LoadingState({
+  title = 'Hold on. Take a breath.',
+  message = 'We are checking this carefully for common scam pressure tactics.',
+}) {
   return (
-    <div className="state-card" role="status" aria-live="polite">
-      <span className="spinner" aria-hidden="true" />
-      <p className="state-message">{message}</p>
-    </div>
+    <section className="glass-panel state-wrapper" role="status" aria-live="polite">
+      <span className="step-label">Checking</span>
+      <h1 className="hero-heading" style={{ fontSize: 'clamp(32px, 5vw, 48px)' }}>
+        {title}
+      </h1>
+      <p className="hero-subtext" style={{ margin: 0 }}>
+        {message}
+      </p>
+      <div className="progress-track" aria-hidden="true">
+        <div className="progress-bar" />
+      </div>
+      <p className="privacy-note">Nothing you share is stored.</p>
+    </section>
   );
 }

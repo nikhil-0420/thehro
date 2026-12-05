@@ -1,16 +1,16 @@
 /**
- * Reusable empty state for lists, tables, or search results.
+ * Reusable glass empty state.
  */
 export function EmptyState({
   title = 'Nothing here yet',
-  description = 'Items will appear here once available.',
+  description = 'Paste a message or upload a file to check it.',
   action = null,
 }) {
   return (
-    <div className="state-card state-card--empty">
-      <h2 className="state-title">{title}</h2>
-      <p className="state-message">{description}</p>
-      {action ? <div className="state-action">{action}</div> : null}
+    <div className="glass-panel state-wrapper">
+      <h2 className="how-card__title">{title}</h2>
+      <p className="how-card__body">{description}</p>
+      {action ? <div>{action}</div> : null}
     </div>
   );
 }

@@ -1,30 +1,77 @@
+import { ArrowRightIcon, BrandMarkIcon } from './Icons.jsx';
+
 /**
- * Minimal application layout shell.
+ * Shared fluted-glass shell and top navigation bar.
  */
-export function LayoutShell({ title = 'Fraud Shield', subtitle = 'PromptWars x Quad AI', children }) {
+export function LayoutShell({ currentRoute, onNavigate, onCheckNow, children }) {
+  const handleNavClick = (event, route) => {
+    event.preventDefault();
+    onNavigate(route);
+  };
+
+  const handleHowClick = (event) => {
+    event.preventDefault();
+    if (currentRoute !== 'home') {
+      onNavigate('home');
+      setTimeout(() => {
+        document.getElementById('how-it-works')?.scrollIntoView({ behavior: 'smooth' });
+      }, 60);
+    } else {
+      document.getElementById('how-it-works')?.scrollIntoView({ behavior: 'smooth' });
+    }
+  };
+
   return (
-    <div className="app-shell">
-      <header className="app-header">
-        <div className="app-header__inner">
-          <div className="app-brand">
-            <span className="app-brand__title">{title}</span>
-            {subtitle ? <span className="app-brand__subtitle">{subtitle}</span> : null}
+    <>
+      <div className="bg-fluted" aria-hidden="true">
+        <div className="bg-fluted__stripes" />
+        <div className="bg-fluted__bloom" />
+        <div className="bg-fluted__vignette" />
+      </div>
+
+      <div className="app-shell">
+        <header className="top-nav">
+          <div className="top-nav__inner">
+            <a
+              href="#/"
+              className="brand-link"
+              onClick={(e) => handleNavClick(e, 'home')}
+              aria-label="thehro home"
+            >
+              <BrandMarkIcon />
+              <span>thehro</span>
+            </a>
+
+            <nav className="nav-links" aria-label="Primary">
+              <a
+                href="#how-it-works"
+                className="nav-link"
+                onClick={handleHowClick}
+              >
+                How it works
+              </a>
+              <a
+                href="#/help"
+                className={`nav-link ${currentRoute === 'help' ? 'nav-link--active' : ''}`}
+                onClick={(e) => handleNavClick(e, 'help')}
+              >
+                Get help
+              </a>
+            </nav>
+
+            <button
+              type="button"
+              className="nav-cta"
+              onClick={onCheckNow}
+            >
+              <span>Check now</span>
+              <ArrowRightIcon />
+            </button>
           </div>
-          <nav className="app-nav" aria-label="Primary">
-            {/* Navigation links will be added once routes are defined */}
-          </nav>
-        </div>
-      </header>
+        </header>
 
-      <main className="app-main">
-        <div className="app-container">{children}</div>
-      </main>
-
-      <footer className="app-footer">
-        <div className="app-container">
-          <span>Fraud Shield &middot; Setup Shell</span>
-        </div>
-      </footer>
-    </div>
+        <main className="app-main">{children}</main>
+      </div>
+    </>
   );
 }
