@@ -368,6 +368,33 @@ def _build_gemini_response(
     return sanitize_output_fields(result, links, context=context)
 
 
+def _build_fallback_response(
+    *,
+    result_id: str,
+    cleaned_text: str,
+    file_bytes: bytes | None,
+    input_source: str,
+    context: str,
+) -> dict[str, Any]:
+    """Build and sanitize a deterministic rules_only fallback response."""
+    if not cleaned_text and file_bytes is not None:
+        fallback = build_unreadable_file_payload(
+            result_id=result_id,
+            input_source=input_source,
+            context=context,
+            help_contacts=STATIC_HELP_CONTACTS,
+        )
+    else:
+        fallback = build_rules_only_payload(
+            result_id=result_id,
+            input_text=cleaned_text,
+            input_source=input_source,
+            context=context,
+            help_contacts=STATIC_HELP_CONTACTS,
+        )
+    return sanitize_output_fields(fallback, fallback["links"], context=context)
+
+
 @app.post("/api/analyze")
 async def analyze(
     request: Request,
@@ -408,22 +435,13 @@ async def analyze(
         )
     except Exception as exc:
         logger.warning("Gemini call failed: %s: %s", type(exc).__name__, redact_secrets(str(exc)))
-        if not cleaned_text and file_bytes is not None:
-            fallback = build_unreadable_file_payload(
-                result_id=result_id,
-                input_source=input_source,
-                context=context,
-                help_contacts=STATIC_HELP_CONTACTS,
-            )
-            return sanitize_output_fields(fallback, fallback["links"], context=context)
-        fallback = build_rules_only_payload(
+        return _build_fallback_response(
             result_id=result_id,
-            input_text=cleaned_text,
+            cleaned_text=cleaned_text,
+            file_bytes=file_bytes,
             input_source=input_source,
             context=context,
-            help_contacts=STATIC_HELP_CONTACTS,
         )
-        return sanitize_output_fields(fallback, fallback["links"], context=context)
 
     return _build_gemini_response(
         result_id=result_id,

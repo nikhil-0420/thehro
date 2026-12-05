@@ -26,7 +26,7 @@ VALID_SCAM_TYPES = {
     "none_detected",
 }
 
-OFFICIAL_DOMAINS = {
+OFFICIAL_DOMAINS = frozenset({
     "sbi.co.in",
     "onlinesbi.sbi",
     "hdfcbank.com",
@@ -46,7 +46,7 @@ OFFICIAL_DOMAINS = {
     "delhivery.com",
     "dhl.com",
     "fedex.com",
-}
+})
 
 SUSPICIOUS_TLDS = (".xyz", ".top", ".buzz", ".click", ".tk", ".ml", ".ga", ".cf", ".gq", ".icu", ".vip", ".loan", ".work")
 SHORTENER_DOMAINS = frozenset({"bit.ly", "tinyurl.com", "t.co", "goo.gl", "ow.ly", "is.gd", "buff.ly", "rb.gy", "cutt.ly", "shorturl.at"})
@@ -54,6 +54,7 @@ BRAND_KEYWORDS = ("sbi", "hdfc", "icici", "axis", "kotak", "pnb", "rbi", "upi", 
 
 URL_RE = re.compile(r"(?:https?://|www\.)[^\s<>\"'()]+", re.IGNORECASE)
 IPV4_HOST_RE = re.compile(r"\d{1,3}(?:\.\d{1,3}){3}")
+BRAND_HOST_RE = re.compile("|".join(re.escape(b) for b in BRAND_KEYWORDS))
 
 
 @dataclass(frozen=True)
@@ -253,7 +254,7 @@ def extract_links(text: str) -> list[dict[str, str]]:
             links.append({"url": raw_url, "risk": "low", "reason": "Matches a known official domain."})
             continue
 
-        has_brand = any(b in host for b in BRAND_KEYWORDS)
+        has_brand = bool(BRAND_HOST_RE.search(host))
         has_bad_tld = host.endswith(SUSPICIOUS_TLDS)
         is_shortener = host in SHORTENER_DOMAINS
         is_ip = bool(IPV4_HOST_RE.fullmatch(host))
