@@ -42,6 +42,8 @@ body {
   background-color: var(--ink);
   color: var(--silver);
   overflow-x: hidden;
+  position: relative;
+  z-index: 0;
 }
 
 /* Global accessible focus ring */
@@ -56,54 +58,50 @@ body {
 }
 
 /* ================================
-   Fluted-Glass CSS Background
+   Reeded (Fluted) Glass Background
    ================================ */
 .bg-fluted {
+  display: none;
+}
+
+body::before {
+  content: '';
   position: fixed;
   inset: 0;
-  z-index: 0;
+  z-index: -2;
   pointer-events: none;
-  background-color: var(--ink);
-  overflow: hidden;
-}
-
-.bg-fluted__stripes {
-  position: absolute;
-  inset: -56px;
-  background-image: repeating-linear-gradient(
-    90deg,
-    rgba(170, 176, 196, 0) 0 28px,
-    rgba(170, 176, 196, 0.07) 28px 56px
-  );
-  animation: flutedDrift 28s linear infinite;
-  will-change: transform;
-}
-
-.bg-fluted__bloom {
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(
-    circle at 86% 12%,
-    rgba(170, 176, 196, 0.35) 0%,
-    rgba(170, 176, 196, 0.14) 26%,
-    transparent 58%
-  );
-}
-
-.bg-fluted__vignette {
-  position: absolute;
-  inset: 0;
   background:
-    linear-gradient(to right, var(--ink) 0%, rgba(3, 4, 7, 0.85) 26%, transparent 66%),
-    linear-gradient(to top, var(--ink) 0%, rgba(3, 4, 7, 0.88) 24%, transparent 60%);
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.07) 0 70px, rgba(255, 255, 255, 0) 70px 140px),
+    repeating-linear-gradient(90deg, rgba(220, 226, 245, 0.22) 0px, rgba(170, 176, 196, 0.04) 34px, rgba(0, 0, 0, 0.65) 56px);
+  -webkit-mask-image:
+    linear-gradient(105deg, transparent 18%, #000 62%),
+    linear-gradient(180deg, #000 30%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(105deg, transparent 18%, #000 62%),
+    linear-gradient(180deg, #000 30%, transparent 100%);
+  mask-composite: intersect;
 }
 
-@keyframes flutedDrift {
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  background:
+    radial-gradient(ellipse 45% 55% at 80% 30%, rgba(225, 232, 250, 0.55) 0%, rgba(170, 176, 196, 0.25) 35%, transparent 72%),
+    radial-gradient(ellipse 30% 40% at 62% 12%, rgba(170, 176, 196, 0.18) 0%, transparent 70%);
+  animation: bloomShimmer 12s ease-in-out infinite alternate;
+}
+
+@keyframes bloomShimmer {
   from {
-    transform: translate3d(0, 0, 0);
+    opacity: 0.82;
   }
   to {
-    transform: translate3d(56px, 0, 0);
+    opacity: 1;
   }
 }
 
@@ -111,8 +109,9 @@ body {
   html {
     scroll-behavior: auto;
   }
-  .bg-fluted__stripes {
+  body::after {
     animation: none;
+    opacity: 1;
   }
 }
 
@@ -131,10 +130,10 @@ body {
   position: sticky;
   top: 0;
   z-index: 20;
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  background: rgba(3, 4, 7, 0.65);
-  border-bottom: 1px solid var(--glass-border);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  background: rgba(3, 4, 7, 0.35);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 .top-nav__inner {
@@ -241,18 +240,30 @@ body {
    Glass Surface & Buttons
    ================================ */
 .glass-panel {
-  background: var(--glass);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  border: 1px solid var(--glass-border);
-  border-radius: var(--radius-card);
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.12),
+    rgba(255, 255, 255, 0.04) 45%,
+    rgba(3, 4, 7, 0.45)
+  );
+  backdrop-filter: blur(22px) saturate(140%);
+  -webkit-backdrop-filter: blur(22px) saturate(140%);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 24px;
   box-shadow:
-    inset 0 1px 0 var(--glass-highlight),
-    0 24px 60px rgba(0, 0, 0, 0.55);
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 30px 80px rgba(0, 0, 0, 0.55);
+}
+
+@supports not (backdrop-filter: blur(1px)) {
+  .glass-panel,
+  .top-nav {
+    background: rgba(8, 10, 16, 0.88);
+  }
 }
 
 .glass-panel--solid {
-  background: var(--glass-strong);
+  background: rgba(3, 4, 7, 0.72);
 }
 
 .btn-primary {
@@ -291,9 +302,7 @@ body {
   min-height: 48px;
   padding: 0.65rem 1.25rem;
   border-radius: var(--radius-pill);
-  background: var(--glass);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
+  background: rgba(3, 4, 7, 0.72);
   color: var(--white);
   font: inherit;
   font-size: 0.95rem;
@@ -365,6 +374,7 @@ body {
   display: block;
   color: var(--silver);
   font-weight: 600;
+  text-shadow: 0 2px 14px rgba(3, 4, 7, 0.85);
 }
 
 .hero-subtext {
@@ -373,6 +383,7 @@ body {
   line-height: 1.55;
   color: var(--silver);
   max-width: 44ch;
+  text-shadow: 0 2px 12px rgba(3, 4, 7, 0.85);
 }
 
 /* ================================
@@ -427,7 +438,7 @@ body {
   padding: 1rem;
   border-radius: 16px;
   border: 1px solid rgba(170, 176, 196, 0.3);
-  background: rgba(3, 4, 7, 0.75);
+  background: rgba(3, 4, 7, 0.72);
   color: var(--white);
   font: inherit;
   font-size: 1rem;
@@ -471,7 +482,7 @@ body {
   padding: 0.65rem 1rem;
   border-radius: 14px;
   border: 1px dashed rgba(170, 176, 196, 0.42);
-  background: rgba(3, 4, 7, 0.5);
+  background: rgba(3, 4, 7, 0.72);
   color: var(--white);
   font: inherit;
   font-size: 0.92rem;
@@ -538,7 +549,7 @@ body {
   padding: 0.45rem 1rem;
   border-radius: var(--radius-pill);
   border: 1px solid rgba(170, 176, 196, 0.35);
-  background: rgba(3, 4, 7, 0.6);
+  background: rgba(3, 4, 7, 0.72);
   color: var(--silver);
   font: inherit;
   font-size: 0.88rem;

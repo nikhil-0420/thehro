@@ -223,21 +223,21 @@ export function HomeView({
         <div className="how-grid">
           <div className="glass-panel how-card">
             <span className="step-label">01.</span>
-            <h3 className="how-card__title">01. Paste what you received</h3>
+            <h3 className="how-card__title">Paste what you received</h3>
             <p className="how-card__body">
               Drop in a suspicious SMS, WhatsApp message, screenshot, or voice note.
             </p>
           </div>
           <div className="glass-panel how-card">
             <span className="step-label">02.</span>
-            <h3 className="how-card__title">02. Hold on, see what we found</h3>
+            <h3 className="how-card__title">Hold on, see what we found</h3>
             <p className="how-card__body">
               We highlight the exact pressure words and links used to rush or scare you.
             </p>
           </div>
           <div className="glass-panel how-card">
             <span className="step-label">03.</span>
-            <h3 className="how-card__title">03. Do this now</h3>
+            <h3 className="how-card__title">Do this now</h3>
             <p className="how-card__body">
               Follow calm, plain steps and alert someone you trust before sending any money.
             </p>
