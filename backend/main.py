@@ -1,4 +1,5 @@
 import asyncio
+import logging
 import time
 import uuid
 from collections import defaultdict, deque
@@ -10,7 +11,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from gemini_client import analyze_with_gemini
+from gemini_client import analyze_with_gemini, check_gemini_health, redact_secrets
+
+logger = logging.getLogger("thehro")
 from rules import (
     analyze_with_rules,
     build_rules_only_payload,
@@ -161,6 +164,22 @@ def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
+@app.get("/health/ai")
+async def health_ai(request: Request) -> dict[str, str]:
+    """Verify Gemini connectivity and credentials without exposing secrets."""
+    _check_rate_limit(request)
+    try:
+        await asyncio.wait_for(
+            asyncio.to_thread(check_gemini_health, GEMINI_TEXT_TIMEOUT_SECONDS),
+            timeout=GEMINI_TEXT_TIMEOUT_SECONDS,
+        )
+        return {"gemini": "ok"}
+    except Exception as exc:
+        reason = f"{type(exc).__name__}: {redact_secrets(str(exc))}"
+        logger.warning("Gemini health check failed: %s", reason)
+        return {"gemini": "error", "reason": reason}
+
+
 @app.post("/api/analyze")
 async def analyze(
     request: Request,
@@ -214,7 +233,8 @@ async def analyze(
             ),
             timeout=timeout_seconds,
         )
-    except Exception:
+    except Exception as exc:
+        logger.warning("Gemini call failed: %s: %s", type(exc).__name__, redact_secrets(str(exc)))
         if not cleaned_text and file_bytes is not None:
             return build_unreadable_file_payload(
                 result_id=result_id,

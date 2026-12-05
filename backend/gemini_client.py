@@ -1,5 +1,6 @@
 import json
 import os
+import re
 from pathlib import Path
 from typing import Any, Literal
 
@@ -11,7 +12,8 @@ from pydantic import BaseModel, Field
 from rules import VALID_SCAM_TYPES, VALID_TACTICS
 
 _ENV_PATH = Path(__file__).resolve().parent / ".env"
-load_dotenv(dotenv_path=_ENV_PATH)
+if _ENV_PATH.exists():
+    load_dotenv(dotenv_path=_ENV_PATH, override=False)
 
 DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"
 
@@ -69,18 +71,39 @@ class GeminiAnalysisOutput(BaseModel):
     trusted_contact_message: str = Field(description="First-person, calm WhatsApp-ready message, max 300 chars.")
 
 
+def redact_secrets(message: str) -> str:
+    """Redact API keys from error messages before logging or returning."""
+    api_key = os.environ.get("GEMINI_API_KEY", "").strip()
+    redacted = message
+    if api_key:
+        redacted = redacted.replace(api_key, "[REDACTED]")
+    return re.sub(r"AIza[0-9A-Za-z\-_]{20,}", "[REDACTED]", redacted)
+
+
 def get_gemini_model() -> str:
-    return os.getenv("GEMINI_MODEL", DEFAULT_GEMINI_MODEL).strip() or DEFAULT_GEMINI_MODEL
+    return os.environ.get("GEMINI_MODEL", DEFAULT_GEMINI_MODEL).strip() or DEFAULT_GEMINI_MODEL
 
 
 def get_gemini_client() -> genai.Client:
-    """Return a configured Gemini API client using GEMINI_API_KEY from .env."""
-    api_key = os.getenv("GEMINI_API_KEY", "").strip()
+    """Return a configured Gemini API client using GEMINI_API_KEY from os.environ."""
+    api_key = os.environ.get("GEMINI_API_KEY", "").strip()
     if not api_key or api_key == "your_gemini_api_key_here":
         raise RuntimeError(
-            "GEMINI_API_KEY is not set. Copy backend/.env.example to backend/.env and add your key."
+            "GEMINI_API_KEY is not set. Set GEMINI_API_KEY in the environment or backend/.env."
         )
     return genai.Client(api_key=api_key)
+
+
+def check_gemini_health(timeout_seconds: float = 10.0) -> None:
+    """Make a minimal Gemini call to verify connectivity and credentials."""
+    client = get_gemini_client()
+    client.models.generate_content(
+        model=get_gemini_model(),
+        contents="reply OK",
+        config=types.GenerateContentConfig(
+            http_options=types.HttpOptions(timeout=int(timeout_seconds * 1000)),
+        ),
+    )
 
 
 def analyze_with_gemini(
