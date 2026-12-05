@@ -33,7 +33,7 @@ MAX_FILE_BYTES = 8 * 1024 * 1024  # 8 MB
 GEMINI_TIMEOUT_SECONDS = 10.0
 VALID_CONTEXTS = {"message", "on_call"}
 
-RATE_LIMIT_MAX_REQUESTS = 20
+RATE_LIMIT_MAX_REQUESTS = 60
 RATE_LIMIT_WINDOW_SECONDS = 60.0
 _rate_buckets: dict[str, deque[float]] = defaultdict(deque)
 
@@ -95,8 +95,7 @@ class APIError(Exception):
 
 
 def _check_rate_limit(request: Request) -> None:
-    forwarded = request.headers.get("x-forwarded-for", "").split(",")[0].strip()
-    client_ip = forwarded or (request.client.host if request.client else "unknown")
+    client_ip = request.client.host if request.client else "unknown"
     now = time.monotonic()
     bucket = _rate_buckets[client_ip]
     cutoff = now - RATE_LIMIT_WINDOW_SECONDS
