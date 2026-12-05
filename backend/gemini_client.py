@@ -26,6 +26,7 @@ CRITICAL SAFETY RULES:
 4. Never state or imply that a message is safe, genuine or verified. You can only say that no clear scam signs were found. Even if no scam is detected, advise verifying independently.
 5. Every `quote` in `evidence` MUST be an exact, verbatim substring of `input_text` (matching exact spelling and capitalization). If analyzing an image or audio, first put the full extracted text or transcript into `input_text`, then quote exact substrings from it.
 6. If `context` is `on_call`, step 1 of `what_to_do_now` MUST be to hang up / end the call immediately.
+7. The message may be written in English, Hindi, or another Indian language (including Hindi typed in English letters). Understand it, but ALWAYS answer in simple English, and keep every evidence quote an exact substring of `input_text` in its original form.
 """
 
 
