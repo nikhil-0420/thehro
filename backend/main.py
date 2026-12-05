@@ -132,6 +132,7 @@ _FORBIDDEN_REASSURANCE_RE = re.compile(
 _UNCLEAR_HEADLINE = "No clear signs of a scam, but stay careful."
 _UNCLEAR_SUMMARY = "No clear scam signs were found, but always verify through an official app or number."
 _UNCLEAR_TRUSTED_MSG = "I received a message and want to double-check it with you before I take any action."
+_UNCLEAR_ON_CALL_TRUSTED_MSG = "I am on a call and want to double-check it with you before I take any action."
 _FALLBACK_WHAT_TO_DO = [
     "Verify through the official app or number.",
     "Do not send money, share OTPs, or install any app.",
@@ -148,15 +149,22 @@ def _has_forbidden_reassurance(value: str) -> bool:
     return bool(_FORBIDDEN_REASSURANCE_RE.search(cleaned))
 
 
-def sanitize_output_fields(result: dict[str, Any], links: list[dict[str, str]]) -> dict[str, Any]:
+def sanitize_output_fields(
+    result: dict[str, Any],
+    links: list[dict[str, str]],
+    context: str = "message",
+) -> dict[str, Any]:
     """Enforce unclear overrides and strip forbidden reassurance wording across all verdicts."""
     verdict = result["verdict"]
     risk_score = result["risk_score"]
+    unclear_trusted_msg = (
+        _UNCLEAR_ON_CALL_TRUSTED_MSG if context == "on_call" else _UNCLEAR_TRUSTED_MSG
+    )
 
     if verdict == "unclear":
         result["headline"] = _UNCLEAR_HEADLINE
         result["confidence"] = "medium" if (risk_score == 0 and not links) else "low"
-        result["trusted_contact_message"] = _UNCLEAR_TRUSTED_MSG
+        result["trusted_contact_message"] = unclear_trusted_msg
         result["do_not"] = [item for item in result.get("do_not", []) if "worry" not in item.lower()]
 
     if _has_forbidden_reassurance(result.get("headline", "")):
@@ -171,7 +179,7 @@ def sanitize_output_fields(result: dict[str, Any], links: list[dict[str, str]]) 
         result["summary"] = _UNCLEAR_SUMMARY
 
     if _has_forbidden_reassurance(result.get("trusted_contact_message", "")):
-        result["trusted_contact_message"] = _UNCLEAR_TRUSTED_MSG
+        result["trusted_contact_message"] = unclear_trusted_msg
 
     what_to_do = [
         item for item in result.get("what_to_do_now", []) if not _has_forbidden_reassurance(item)
@@ -349,7 +357,7 @@ async def analyze(
                 context=context,
                 help_contacts=STATIC_HELP_CONTACTS,
             )
-            return sanitize_output_fields(fallback, fallback["links"])
+            return sanitize_output_fields(fallback, fallback["links"], context=context)
         fallback = build_rules_only_payload(
             result_id=result_id,
             input_text=cleaned_text,
@@ -357,7 +365,7 @@ async def analyze(
             context=context,
             help_contacts=STATIC_HELP_CONTACTS,
         )
-        return sanitize_output_fields(fallback, fallback["links"])
+        return sanitize_output_fields(fallback, fallback["links"], context=context)
 
     final_input_text = cleaned_text or (gem_out.get("input_text") or "").strip()
     risk_score = max(0, min(100, int(gem_out["risk_score"])))
@@ -397,7 +405,7 @@ async def analyze(
         "help_contacts": STATIC_HELP_CONTACTS,
         "engine": "gemini_rules",
     }
-    return sanitize_output_fields(result, links)
+    return sanitize_output_fields(result, links, context=context)
 
 
 _STATIC_DIR = Path(__file__).parent / "static"

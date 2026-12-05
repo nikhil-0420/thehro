@@ -157,7 +157,7 @@ export function LiveGuardView({
     const score = Math.max(0, Math.min(100, Number(res?.risk_score) || 0));
     setMaxRisk((prev) => Math.max(prev, score));
 
-    if (res?.trusted_contact_message) {
+    if (res?.trusted_contact_message && res?.verdict !== 'unclear') {
       setTrustedMessage(res.trusted_contact_message);
     }
 
@@ -453,7 +453,10 @@ export function LiveGuardView({
     return (
       <GlassCard as="section" variant="strong" className="live-guard-card" role="alert">
         <div className="live-guard-top">
-          <span className="live-beta-badge">Beta</span>
+          <PillButton variant="secondary" onClick={onBackHome}>
+            <ChevronLeftIcon />
+            <span>Back</span>
+          </PillButton>
         </div>
         <h1 className="hero-heading" style={{ fontSize: 'clamp(30px, 5vw, 46px)' }}>
           Microphone unavailable
@@ -483,7 +486,6 @@ export function LiveGuardView({
             <ChevronLeftIcon />
             <span>Back</span>
           </PillButton>
-          <span className="live-beta-badge">Beta</span>
         </div>
 
         <h1 className="hero-heading" style={{ fontSize: 'clamp(32px, 5vw, 50px)' }}>
@@ -582,7 +584,6 @@ export function LiveGuardView({
           <span className="live-mic-dot" aria-hidden="true" />
           <span>Listening</span>
         </div>
-        <span className="live-beta-badge">Beta</span>
       </div>
 
       {/* Wide Risk Meter */}

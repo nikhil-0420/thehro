@@ -121,7 +121,7 @@ export function OnCallView({ onBackHome, onOpenHelp, onOpenLiveGuard }) {
       {ENABLE_LIVE_GUARD ? (
         <PillButton variant="secondary" onClick={onOpenLiveGuard}>
           <MicIcon />
-          <span>Live call guard (beta)</span>
+          <span>Live call guard</span>
         </PillButton>
       ) : null}
 

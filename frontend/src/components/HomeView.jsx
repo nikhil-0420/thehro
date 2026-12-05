@@ -297,7 +297,7 @@ export function HomeView({
               <div className="checker-submit-row">
                 <PillButton variant="secondary" onClick={onOpenLiveGuard}>
                   <MicIcon />
-                  <span>Live call guard (beta)</span>
+                  <span>Live call guard</span>
                 </PillButton>
               </div>
             ) : null}
