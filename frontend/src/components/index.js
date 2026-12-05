@@ -6,3 +6,4 @@ export { HomeView } from './HomeView.jsx';
 export { ResultView } from './ResultView.jsx';
 export { OnCallView } from './OnCallView.jsx';
 export { GetHelpView } from './GetHelpView.jsx';
+export { LiveGuardView } from './LiveGuardView.jsx';

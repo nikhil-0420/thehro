@@ -1,7 +1,9 @@
 import { useState } from 'react';
+import { ENABLE_LIVE_GUARD } from '../config.js';
 import {
   ArrowRightIcon,
   ChevronLeftIcon,
+  MicIcon,
   PhoneIcon,
   ShieldAlertIcon,
 } from './Icons.jsx';
@@ -14,7 +16,7 @@ const CALL_QUESTIONS = [
   'Told you to keep it secret?',
 ];
 
-export function OnCallView({ onBackHome, onOpenHelp }) {
+export function OnCallView({ onBackHome, onOpenHelp, onOpenLiveGuard }) {
   const [stepIndex, setStepIndex] = useState(0);
   const [yesCount, setYesCount] = useState(0);
 
@@ -115,6 +117,13 @@ export function OnCallView({ onBackHome, onOpenHelp }) {
           No
         </PillButton>
       </div>
+
+      {ENABLE_LIVE_GUARD ? (
+        <PillButton variant="secondary" onClick={onOpenLiveGuard}>
+          <MicIcon />
+          <span>Live call guard (beta)</span>
+        </PillButton>
+      ) : null}
 
       <p className="privacy-note">No data is sent. This stays on your phone.</p>
     </GlassCard>

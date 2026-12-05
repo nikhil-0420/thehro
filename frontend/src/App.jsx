@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { analyzeInput, ApiError } from './api/index.js';
+import { ENABLE_LIVE_GUARD } from './config.js';
 import {
   ErrorState,
   GetHelpView,
   HomeView,
   LayoutShell,
+  LiveGuardView,
   LoadingState,
   OnCallView,
   ResultView,
@@ -14,6 +16,7 @@ function getRouteFromHash() {
   const hash = window.location.hash || '#/';
   if (hash.startsWith('#/help')) return 'help';
   if (hash.startsWith('#/on-call')) return 'on-call';
+  if (ENABLE_LIVE_GUARD && hash.startsWith('#/live')) return 'live';
   return 'home';
 }
 
@@ -36,11 +39,17 @@ export function App() {
 
   const navigate = (nextRoute) => {
     const targetHash =
-      nextRoute === 'help' ? '#/help' : nextRoute === 'on-call' ? '#/on-call' : '#/';
+      nextRoute === 'help'
+        ? '#/help'
+        : nextRoute === 'on-call'
+          ? '#/on-call'
+          : nextRoute === 'live' && ENABLE_LIVE_GUARD
+            ? '#/live'
+            : '#/';
     if (window.location.hash !== targetHash) {
       window.location.hash = targetHash;
     }
-    setRoute(nextRoute);
+    setRoute(nextRoute === 'live' && !ENABLE_LIVE_GUARD ? 'home' : nextRoute);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -80,6 +89,26 @@ export function App() {
   };
 
   const renderContent = () => {
+    if (route === 'live' && ENABLE_LIVE_GUARD) {
+      return (
+        <LiveGuardView
+          onBackHome={() => {
+            setStatus('idle');
+            navigate('home');
+          }}
+          onOpenOnCall={() => {
+            setStatus('idle');
+            navigate('on-call');
+          }}
+          onFinishWithResult={(finalResult) => {
+            setResult(finalResult);
+            setStatus('result');
+            navigate('home');
+          }}
+        />
+      );
+    }
+
     if (route === 'on-call') {
       return (
         <OnCallView
@@ -90,6 +119,10 @@ export function App() {
           onOpenHelp={() => {
             setStatus('idle');
             navigate('help');
+          }}
+          onOpenLiveGuard={() => {
+            setStatus('idle');
+            navigate('live');
           }}
         />
       );
@@ -133,6 +166,7 @@ export function App() {
         onFileChange={setFile}
         onSubmit={runAnalysis}
         onOpenOnCall={() => navigate('on-call')}
+        onOpenLiveGuard={() => navigate('live')}
         textareaRef={textareaRef}
         inlineError={null}
       />
@@ -140,6 +174,7 @@ export function App() {
   };
 
   const getViewKey = () => {
+    if (route === 'live' && ENABLE_LIVE_GUARD) return 'live';
     if (route === 'on-call') return 'on-call';
     if (route === 'help') return 'help';
     if (status === 'loading') return 'loading';
