@@ -898,14 +898,37 @@ body::after {
 }
 
 .how-grid {
+  position: relative;
   display: grid;
   grid-template-columns: 1fr;
   gap: 1.25rem;
 }
 
+.how-grid > * {
+  position: relative;
+  z-index: 1;
+}
+
 @media (min-width: 768px) {
   .how-grid {
     grid-template-columns: repeat(3, 1fr);
+  }
+
+  .how-grid::before {
+    content: '';
+    position: absolute;
+    top: 2.25rem;
+    left: 16%;
+    right: 16%;
+    height: 1px;
+    background: linear-gradient(
+      90deg,
+      rgba(170, 176, 196, 0.12),
+      rgba(170, 176, 196, 0.45) 50%,
+      rgba(170, 176, 196, 0.12)
+    );
+    z-index: 0;
+    pointer-events: none;
   }
 }
 

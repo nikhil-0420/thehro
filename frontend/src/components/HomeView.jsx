@@ -16,6 +16,7 @@ import {
   Chip,
   GlassCard,
   PillButton,
+  Reveal,
   SectionHeading,
   StepCard,
   VerdictRing,
@@ -252,21 +253,27 @@ export function HomeView({
       <section id="how-it-works" className="how-section" aria-labelledby="how-heading">
         <SectionHeading id="how-heading" title="How it works" />
         <div className="how-grid">
-          <StepCard
-            number="01."
-            title="Paste what you received"
-            description="Drop in a suspicious SMS, WhatsApp message, screenshot, or voice note."
-          />
-          <StepCard
-            number="02."
-            title="Hold on, see what we found"
-            description="We highlight the exact pressure words and links used to rush or scare you."
-          />
-          <StepCard
-            number="03."
-            title="Do this now"
-            description="Follow calm, plain steps and alert someone you trust before sending any money."
-          />
+          <Reveal index={0} delayMs={80}>
+            <StepCard
+              number="01."
+              title="Paste what you received"
+              description="Drop in a suspicious SMS, WhatsApp message, screenshot, or voice note."
+            />
+          </Reveal>
+          <Reveal index={1} delayMs={80}>
+            <StepCard
+              number="02."
+              title="Hold on, see what we found"
+              description="We highlight the exact pressure words and links used to rush or scare you."
+            />
+          </Reveal>
+          <Reveal index={2} delayMs={80}>
+            <StepCard
+              number="03."
+              title="Do this now"
+              description="Follow calm, plain steps and alert someone you trust before sending any money."
+            />
+          </Reveal>
         </div>
       </section>
     </>
