@@ -1,14 +1,15 @@
 import { STATIC_HELP_CONTACTS } from '../api/index.js';
 import { ChevronLeftIcon, ExternalLinkIcon, PhoneIcon } from './Icons.jsx';
+import { PillButton, SpotlightCard } from './ui/index.js';
 
 export function GetHelpView({ onBackHome }) {
   return (
     <section className="help-page" aria-labelledby="help-title">
       <div>
-        <button type="button" className="btn-secondary" onClick={onBackHome}>
+        <PillButton variant="secondary" onClick={onBackHome}>
           <ChevronLeftIcon />
           <span>Back to checker</span>
-        </button>
+        </PillButton>
       </div>
 
       <div>
@@ -23,7 +24,7 @@ export function GetHelpView({ onBackHome }) {
 
       <div className="help-page-cards">
         {STATIC_HELP_CONTACTS.map((contact, idx) => (
-          <article key={idx} className="glass-panel help-page-card">
+          <SpotlightCard as="article" key={idx} className="help-page-card">
             <span className="step-label" style={{ marginBottom: 0 }}>
               {String(idx + 1).padStart(2, '0')}.
             </span>
@@ -32,27 +33,28 @@ export function GetHelpView({ onBackHome }) {
 
             {contact.type === 'call' ? (
               <div>
-                <a href={`tel:${contact.value}`} className="btn-primary">
+                <PillButton as="a" variant="primary" href={`tel:${contact.value}`}>
                   <PhoneIcon />
                   <span>Call {contact.value}</span>
-                </a>
+                </PillButton>
               </div>
             ) : contact.type === 'link' ? (
               <div>
-                <a
+                <PillButton
+                  as="a"
+                  variant="primary"
                   href={contact.value}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="btn-primary"
                 >
                   <span>Open cybercrime.gov.in</span>
                   <ExternalLinkIcon />
-                </a>
+                </PillButton>
               </div>
             ) : (
               <p className="help-page-card__value">{contact.value}</p>
             )}
-          </article>
+          </SpotlightCard>
         ))}
       </div>
     </section>

@@ -237,116 +237,328 @@ body::after {
 }
 
 /* ================================
-   Glass Surface & Buttons
+   UI Component Library
    ================================ */
-.glass-panel {
-  background: linear-gradient(
-    145deg,
-    rgba(255, 255, 255, 0.12),
-    rgba(255, 255, 255, 0.04) 45%,
-    rgba(3, 4, 7, 0.45)
-  );
-  backdrop-filter: blur(22px) saturate(140%);
-  -webkit-backdrop-filter: blur(22px) saturate(140%);
-  border: 1px solid rgba(255, 255, 255, 0.18);
+
+/* 1. GlassCard */
+.ui-glass {
   border-radius: 24px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.28),
     0 30px 80px rgba(0, 0, 0, 0.55);
 }
 
+.ui-glass--default {
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.11),
+    rgba(255, 255, 255, 0.03) 45%,
+    rgba(3, 4, 7, 0.62)
+  );
+}
+
+.ui-glass--strong {
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.14),
+    rgba(255, 255, 255, 0.05) 45%,
+    rgba(3, 4, 7, 0.52)
+  );
+  backdrop-filter: blur(22px) saturate(140%);
+  -webkit-backdrop-filter: blur(22px) saturate(140%);
+}
+
+.ui-glass--light {
+  background: var(--white);
+  color: var(--ink);
+  border-color: rgba(255, 255, 255, 0.9);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+}
+
 @supports not (backdrop-filter: blur(1px)) {
-  .glass-panel,
+  .ui-glass--strong,
   .top-nav {
     background: rgba(8, 10, 16, 0.88);
   }
 }
 
-.glass-panel--solid {
-  background: rgba(3, 4, 7, 0.72);
+/* 2. SpotlightCard */
+.ui-spotlight {
+  position: relative;
+  overflow: hidden;
+  transition: transform 200ms ease, border-color 200ms ease, box-shadow 200ms ease;
 }
 
-.btn-primary {
+.ui-spotlight::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    260px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(255, 255, 255, 0.14),
+    transparent 70%
+  );
+  transition: opacity 200ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ui-spotlight:hover {
+    transform: translateY(-4px);
+    border-color: rgba(255, 255, 255, 0.34);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.34),
+      0 36px 90px rgba(0, 0, 0, 0.7);
+  }
+  .ui-spotlight:hover::before {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-spotlight {
+    transition: none;
+  }
+  .ui-spotlight:hover {
+    transform: none;
+  }
+  .ui-spotlight::before {
+    display: none;
+  }
+}
+
+/* 3. PillButton */
+.ui-pill {
+  font: inherit;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  text-decoration: none;
+  transition: transform 150ms ease, opacity 150ms ease, border-color 150ms ease, background-color 150ms ease;
+}
+
+.ui-pill--primary {
   min-height: 56px;
   padding: 0.75rem 1.65rem;
-  border-radius: var(--radius-pill);
   background: var(--white);
   color: var(--ink);
-  font: inherit;
   font-size: 1rem;
   font-weight: 600;
   border: none;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.6rem;
-  text-decoration: none;
-  transition: transform 150ms ease, opacity 150ms ease;
 }
 
-.btn-primary:hover:not(:disabled) {
-  opacity: 0.92;
-}
-
-.btn-primary:active:not(:disabled) {
-  transform: scale(0.98);
-}
-
-.btn-primary:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.btn-secondary {
+.ui-pill--secondary {
   min-height: 48px;
   padding: 0.65rem 1.25rem;
-  border-radius: var(--radius-pill);
   background: rgba(3, 4, 7, 0.72);
   color: var(--white);
-  font: inherit;
   font-size: 0.95rem;
   font-weight: 500;
   border: 1px solid rgba(170, 176, 196, 0.42);
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  text-decoration: none;
-  transition: border-color 150ms ease, background-color 150ms ease;
 }
 
-.btn-secondary:hover:not(:disabled) {
-  border-color: var(--white);
-  background: rgba(255, 255, 255, 0.08);
+.ui-pill--black {
+  min-height: 48px;
+  padding: 0.55rem 1.15rem;
+  background: var(--ink);
+  color: var(--white);
+  font-size: 0.9rem;
+  font-weight: 600;
+  border: none;
 }
 
-.btn-secondary:disabled {
+.ui-pill:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
 
-.btn-black {
+.ui-pill:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.ui-pill--arrow svg:last-child {
+  transition: transform 160ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ui-pill--primary:hover:not(:disabled) {
+    opacity: 0.92;
+  }
+  .ui-pill--secondary:hover:not(:disabled) {
+    border-color: var(--white);
+    background: rgba(255, 255, 255, 0.08);
+  }
+  .ui-pill--black:hover:not(:disabled) {
+    opacity: 0.86;
+  }
+  .ui-pill--arrow:hover:not(:disabled) svg:last-child {
+    transform: translateX(4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-pill,
+  .ui-pill--arrow svg:last-child {
+    transition: none;
+  }
+  .ui-pill--arrow:hover:not(:disabled) svg:last-child {
+    transform: none;
+  }
+}
+
+/* 4. Chip */
+.ui-chip {
   min-height: 48px;
-  padding: 0.55rem 1.15rem;
+  padding: 0.45rem 1rem;
   border-radius: var(--radius-pill);
-  background: var(--ink);
-  color: var(--white);
+  border: 1px solid rgba(170, 176, 196, 0.35);
+  background: rgba(3, 4, 7, 0.72);
+  color: var(--silver);
   font: inherit;
   font-size: 0.9rem;
-  font-weight: 600;
-  border: none;
+  font-weight: 500;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  gap: 0.45rem;
-  transition: opacity 150ms ease;
+  gap: 0.4rem;
+  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
 }
 
-.btn-black:hover {
-  opacity: 0.86;
+.ui-chip--selected {
+  background: var(--white);
+  color: var(--ink);
+  border-color: var(--white);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ui-chip:hover {
+    background: var(--white);
+    color: var(--ink);
+    border-color: var(--white);
+  }
+}
+
+/* 5. VerdictRing */
+.ui-ring {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.ui-ring__svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.ui-ring__track {
+  fill: none;
+  stroke: #E5E7EB;
+  stroke-width: 8;
+}
+
+.ui-ring__progress {
+  fill: none;
+  stroke-width: 8;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 650ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-ring__progress {
+    transition: none;
+  }
+}
+
+.ui-ring__number {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--ink);
+}
+
+.ui-ring__sub {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: #4B5563;
+  margin-top: 2px;
+}
+
+/* 6. StepCard */
+.ui-step-card {
+  padding: 1.5rem;
+  height: 100%;
+}
+
+.ui-step-card__num {
+  display: inline-block;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--silver);
+  margin-bottom: 0.75rem;
+  transition: color 180ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ui-step-card:hover .ui-step-card__num {
+    color: var(--white);
+  }
+}
+
+.ui-step-card__title {
+  margin: 0 0 0.5rem;
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: var(--white);
+}
+
+.ui-step-card__body {
+  margin: 0;
+  font-size: 1rem;
+  color: var(--silver);
+}
+
+/* 7. Reveal */
+.ui-reveal {
+  opacity: 0;
+  transform: translateY(12px);
+  transition: opacity 260ms ease-out, transform 260ms ease-out;
+}
+
+.ui-reveal--visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
+
+/* 8. SectionHeading */
+.ui-section-heading {
+  margin-bottom: 1.5rem;
+}
+
+.ui-section-heading__title {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 600;
+  color: var(--white);
+  letter-spacing: -0.02em;
 }
 
 /* ================================

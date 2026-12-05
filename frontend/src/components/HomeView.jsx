@@ -11,6 +11,13 @@ import {
   MicIcon,
   PhoneIcon,
 } from './Icons.jsx';
+import {
+  Chip,
+  GlassCard,
+  PillButton,
+  SectionHeading,
+  StepCard,
+} from './ui/index.js';
 
 export function HomeView({
   text,
@@ -23,6 +30,7 @@ export function HomeView({
   inlineError,
 }) {
   const [localError, setLocalError] = useState('');
+  const [selectedExampleId, setSelectedExampleId] = useState(null);
   const imageInputRef = useRef(null);
   const audioInputRef = useRef(null);
 
@@ -53,6 +61,7 @@ export function HomeView({
 
   const handleExampleClick = (example) => {
     setLocalError('');
+    setSelectedExampleId(example.id);
     onTextChange(example.text);
     textareaRef?.current?.focus();
   };
@@ -77,18 +86,20 @@ export function HomeView({
             Paste a message, screenshot or voice note. We&apos;ll tell you if it&apos;s a scam and what to do next.
           </p>
           <div className="hero-actions">
-            <button
-              type="button"
-              className="btn-primary"
-              onClick={handleFocusChecker}
-            >
+            <PillButton variant="primary" hasArrow onClick={handleFocusChecker}>
               <span>Check now</span>
               <ArrowRightIcon />
-            </button>
+            </PillButton>
           </div>
         </div>
 
-        <form className="glass-panel checker-card" onSubmit={handleFormSubmit} noValidate>
+        <GlassCard
+          as="form"
+          variant="strong"
+          className="checker-card"
+          onSubmit={handleFormSubmit}
+          noValidate
+        >
           <div>
             <label htmlFor="checker-input" className="checker-label">
               Paste what they sent or told you
@@ -101,6 +112,7 @@ export function HomeView({
               maxLength={MAX_TEXT_CHARS}
               onChange={(e) => {
                 if (localError) setLocalError('');
+                if (selectedExampleId) setSelectedExampleId(null);
                 onTextChange(e.target.value);
               }}
               placeholder="Example: This is CBI. You are under digital arrest, stay on video and do not tell anyone..."
@@ -171,14 +183,13 @@ export function HomeView({
             <p className="examples-label">Try an example:</p>
             <div className="chips-wrap">
               {EXAMPLE_SCENARIOS.map((example) => (
-                <button
+                <Chip
                   key={example.id}
-                  type="button"
-                  className="chip-btn"
+                  selected={selectedExampleId === example.id}
                   onClick={() => handleExampleClick(example)}
                 >
                   {example.label}
-                </button>
+                </Chip>
               ))}
             </div>
           </div>
@@ -198,50 +209,38 @@ export function HomeView({
           ) : null}
 
           <div className="checker-submit-row">
-            <button type="submit" className="btn-primary">
+            <PillButton type="submit" variant="primary" hasArrow>
               <span>Check this now</span>
               <ArrowRightIcon />
-            </button>
-            <button
-              type="button"
-              className="btn-secondary"
-              onClick={onOpenOnCall}
-            >
+            </PillButton>
+            <PillButton variant="secondary" onClick={onOpenOnCall}>
               <PhoneIcon />
               <span>I&apos;m on a call right now</span>
-            </button>
+            </PillButton>
           </div>
 
           <p className="privacy-note">Nothing you share is stored.</p>
-        </form>
+        </GlassCard>
       </section>
 
       <section id="how-it-works" className="how-section" aria-labelledby="how-heading">
-        <h2 id="how-heading" className="how-heading">
-          How it works
-        </h2>
+        <SectionHeading id="how-heading" title="How it works" />
         <div className="how-grid">
-          <div className="glass-panel how-card">
-            <span className="step-label">01.</span>
-            <h3 className="how-card__title">Paste what you received</h3>
-            <p className="how-card__body">
-              Drop in a suspicious SMS, WhatsApp message, screenshot, or voice note.
-            </p>
-          </div>
-          <div className="glass-panel how-card">
-            <span className="step-label">02.</span>
-            <h3 className="how-card__title">Hold on, see what we found</h3>
-            <p className="how-card__body">
-              We highlight the exact pressure words and links used to rush or scare you.
-            </p>
-          </div>
-          <div className="glass-panel how-card">
-            <span className="step-label">03.</span>
-            <h3 className="how-card__title">Do this now</h3>
-            <p className="how-card__body">
-              Follow calm, plain steps and alert someone you trust before sending any money.
-            </p>
-          </div>
+          <StepCard
+            number="01."
+            title="Paste what you received"
+            description="Drop in a suspicious SMS, WhatsApp message, screenshot, or voice note."
+          />
+          <StepCard
+            number="02."
+            title="Hold on, see what we found"
+            description="We highlight the exact pressure words and links used to rush or scare you."
+          />
+          <StepCard
+            number="03."
+            title="Do this now"
+            description="Follow calm, plain steps and alert someone you trust before sending any money."
+          />
         </div>
       </section>
     </>

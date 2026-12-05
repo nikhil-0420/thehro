@@ -1,4 +1,5 @@
 import { AlertTriangleIcon, ArrowRightIcon } from './Icons.jsx';
+import { GlassCard, PillButton } from './ui/index.js';
 
 const ERROR_COPY = {
   BAD_REQUEST: {
@@ -34,7 +35,7 @@ export function ErrorState({ code = 'INTERNAL', message, onRetry, onBack }) {
   const copy = ERROR_COPY[code] || ERROR_COPY.INTERNAL;
 
   return (
-    <section className="glass-panel state-wrapper" role="alert">
+    <GlassCard as="section" variant="strong" className="state-wrapper" role="alert">
       <div
         style={{
           display: 'inline-flex',
@@ -58,17 +59,17 @@ export function ErrorState({ code = 'INTERNAL', message, onRetry, onBack }) {
 
       <div className="hero-actions" style={{ justifyContent: 'center', marginTop: '0.5rem' }}>
         {typeof onRetry === 'function' && (
-          <button type="button" className="btn-primary" onClick={onRetry}>
+          <PillButton variant="primary" hasArrow onClick={onRetry}>
             <span>Try again</span>
             <ArrowRightIcon />
-          </button>
+          </PillButton>
         )}
         {typeof onBack === 'function' && (
-          <button type="button" className="btn-secondary" onClick={onBack}>
+          <PillButton variant="secondary" onClick={onBack}>
             Back to checker
-          </button>
+          </PillButton>
         )}
       </div>
-    </section>
+    </GlassCard>
   );
 }

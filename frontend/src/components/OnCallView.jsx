@@ -5,6 +5,7 @@ import {
   PhoneIcon,
   ShieldAlertIcon,
 } from './Icons.jsx';
+import { GlassCard, PillButton } from './ui/index.js';
 
 const CALL_QUESTIONS = [
   'Are they asking you to stay on the line?',
@@ -34,7 +35,13 @@ export function OnCallView({ onBackHome, onOpenHelp }) {
 
   if (isDone) {
     return (
-      <section className="glass-panel on-call-wrap" role="status" aria-live="polite">
+      <GlassCard
+        as="section"
+        variant="strong"
+        className="on-call-wrap"
+        role="status"
+        aria-live="polite"
+      >
         <div
           style={{
             display: 'inline-flex',
@@ -59,32 +66,32 @@ export function OnCallView({ onBackHome, onOpenHelp }) {
         </p>
 
         <div className="checker-submit-row">
-          <a href="tel:1930" className="btn-primary">
+          <PillButton as="a" variant="primary" href="tel:1930">
             <PhoneIcon />
             <span>Call 1930 (Cyber Crime Helpline)</span>
-          </a>
-          <button type="button" className="btn-secondary" onClick={onBackHome}>
+          </PillButton>
+          <PillButton variant="secondary" hasArrow onClick={onBackHome}>
             <span>Check what they said</span>
             <ArrowRightIcon />
-          </button>
-          <button type="button" className="btn-secondary" onClick={onOpenHelp}>
+          </PillButton>
+          <PillButton variant="secondary" onClick={onOpenHelp}>
             See all help numbers
-          </button>
-          <button type="button" className="btn-secondary" onClick={handleRestart}>
+          </PillButton>
+          <PillButton variant="secondary" onClick={handleRestart}>
             Answer again
-          </button>
+          </PillButton>
         </div>
-      </section>
+      </GlassCard>
     );
   }
 
   return (
-    <section className="glass-panel on-call-wrap" aria-live="polite">
+    <GlassCard as="section" variant="strong" className="on-call-wrap" aria-live="polite">
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <button type="button" className="btn-secondary" onClick={onBackHome}>
+        <PillButton variant="secondary" onClick={onBackHome}>
           <ChevronLeftIcon />
           <span>Back</span>
-        </button>
+        </PillButton>
         <span className="step-label" style={{ margin: 0 }}>
           {String(stepIndex + 1).padStart(2, '0')} / {String(CALL_QUESTIONS.length).padStart(2, '0')}
         </span>
@@ -93,23 +100,23 @@ export function OnCallView({ onBackHome, onOpenHelp }) {
       <h1 className="on-call-question">{CALL_QUESTIONS[stepIndex]}</h1>
 
       <div className="on-call-buttons">
-        <button
-          type="button"
-          className="btn-primary btn-call-yes"
+        <PillButton
+          variant="primary"
+          className="btn-call-yes"
           onClick={() => handleAnswer(true)}
         >
           Yes
-        </button>
-        <button
-          type="button"
-          className="btn-secondary btn-call-no"
+        </PillButton>
+        <PillButton
+          variant="secondary"
+          className="btn-call-no"
           onClick={() => handleAnswer(false)}
         >
           No
-        </button>
+        </PillButton>
       </div>
 
       <p className="privacy-note">No data is sent. This stays on your phone.</p>
-    </section>
+    </GlassCard>
   );
 }

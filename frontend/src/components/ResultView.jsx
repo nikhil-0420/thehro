@@ -10,6 +10,7 @@ import {
   ShieldAlertIcon,
   VolumeIcon,
 } from './Icons.jsx';
+import { GlassCard, PillButton, VerdictRing } from './ui/index.js';
 
 const VERDICT_META = {
   scam_likely: {
@@ -97,27 +98,8 @@ export function ResultView({ result, onReset }) {
   const VerdictIcon = verdict.Icon;
   const score = Math.max(0, Math.min(100, Number(result?.risk_score) || 0));
 
-  const radius = 40;
-  const circumference = 2 * Math.PI * radius;
-  const targetOffset = circumference - (score / 100) * circumference;
-
-  const prefersReduced =
-    typeof window !== 'undefined' &&
-    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-
-  const [ringOffset, setRingOffset] = useState(
-    prefersReduced ? targetOffset : circumference
-  );
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [copied, setCopied] = useState(false);
-
-  useEffect(() => {
-    if (prefersReduced) return;
-    const id = requestAnimationFrame(() => {
-      setRingOffset(targetOffset);
-    });
-    return () => cancelAnimationFrame(id);
-  }, [prefersReduced, targetOffset]);
 
   useEffect(() => {
     return () => {
@@ -174,10 +156,10 @@ export function ResultView({ result, onReset }) {
   return (
     <div className="result-stack">
       <div className="result-stagger" style={{ animationDelay: '0ms' }}>
-        <button type="button" className="btn-secondary" onClick={onReset}>
+        <PillButton variant="secondary" onClick={onReset}>
           <ChevronLeftIcon />
           <span>Check another message</span>
-        </button>
+        </PillButton>
       </div>
 
       {/* Verdict Banner */}
@@ -191,31 +173,16 @@ export function ResultView({ result, onReset }) {
       </div>
 
       {/* White Rounded Inner Summary Card */}
-      <section
-        className="result-white-card light-surface result-stagger"
+      <GlassCard
+        as="section"
+        variant="light"
+        className="result-white-card result-stagger"
         style={{ animationDelay: '80ms' }}
         aria-labelledby="result-headline"
       >
         <div className="result-summary-top">
           <div className="ring-group">
-            <div className="ring-wrap" aria-label={`Risk score ${score} out of 100`}>
-              <svg className="ring-svg" viewBox="0 0 96 96" aria-hidden="true">
-                <circle className="ring-track" cx="48" cy="48" r={radius} />
-                <circle
-                  className="ring-progress"
-                  cx="48"
-                  cy="48"
-                  r={radius}
-                  stroke={verdict.hex}
-                  strokeDasharray={circumference}
-                  strokeDashoffset={ringOffset}
-                />
-              </svg>
-              <div className="ring-number">
-                <span>{score}</span>
-                <span className="ring-number__sub">/ 100</span>
-              </div>
-            </div>
+            <VerdictRing score={score} verdict={result?.verdict} size={96} animate />
 
             <div className="verdict-meta">
               <div className="verdict-word">
@@ -230,15 +197,14 @@ export function ResultView({ result, onReset }) {
           </div>
 
           {speechSupported ? (
-            <button
-              type="button"
-              className="btn-black"
+            <PillButton
+              variant="black"
               onClick={handleReadAloud}
               aria-pressed={isSpeaking}
             >
               <VolumeIcon />
               <span>{isSpeaking ? 'Stop reading' : 'Read aloud'}</span>
-            </button>
+            </PillButton>
           ) : null}
         </div>
 
@@ -246,12 +212,13 @@ export function ResultView({ result, onReset }) {
           {result?.headline}
         </h1>
         <p className="result-summary-text">{result?.summary}</p>
-      </section>
+      </GlassCard>
 
       {/* Do this now */}
       {Array.isArray(result?.what_to_do_now) && result.what_to_do_now.length > 0 && (
-        <section
-          className="glass-panel result-section result-stagger"
+        <GlassCard
+          as="section"
+          className="result-section result-stagger"
           style={{ animationDelay: '120ms' }}
         >
           <h2 className="result-section__title">Do this now</h2>
@@ -265,13 +232,14 @@ export function ResultView({ result, onReset }) {
               </li>
             ))}
           </ol>
-        </section>
+        </GlassCard>
       )}
 
       {/* Do not */}
       {Array.isArray(result?.do_not) && result.do_not.length > 0 && (
-        <section
-          className="glass-panel result-section result-stagger"
+        <GlassCard
+          as="section"
+          className="result-section result-stagger"
           style={{ animationDelay: '160ms' }}
         >
           <h2 className="result-section__title">Do not</h2>
@@ -280,13 +248,14 @@ export function ResultView({ result, onReset }) {
               <li key={index}>{item}</li>
             ))}
           </ul>
-        </section>
+        </GlassCard>
       )}
 
       {/* Tell someone you trust (WhatsApp + Copy) */}
       {result?.trusted_contact_message ? (
-        <section
-          className="glass-panel result-section result-stagger"
+        <GlassCard
+          as="section"
+          className="result-section result-stagger"
           style={{ animationDelay: '200ms' }}
         >
           <h2 className="result-section__title">Tell someone you trust</h2>
@@ -298,28 +267,30 @@ export function ResultView({ result, onReset }) {
           </div>
           <div className="trusted-actions">
             {whatsappUrl ? (
-              <a
+              <PillButton
+                as="a"
+                variant="primary"
                 href={whatsappUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="btn-primary"
               >
                 <span>Send on WhatsApp</span>
                 <ExternalLinkIcon />
-              </a>
+              </PillButton>
             ) : null}
-            <button type="button" className="btn-secondary" onClick={handleCopyTrusted}>
+            <PillButton variant="secondary" onClick={handleCopyTrusted}>
               {copied ? <CheckIcon /> : <CopyIcon />}
               <span>{copied ? 'Copied' : 'Copy message'}</span>
-            </button>
+            </PillButton>
           </div>
-        </section>
+        </GlassCard>
       ) : null}
 
       {/* Evidence highlighted in user's text */}
       {result?.input_text && (
-        <section
-          className="glass-panel result-section result-stagger"
+        <GlassCard
+          as="section"
+          className="result-section result-stagger"
           style={{ animationDelay: '240ms' }}
         >
           <h2 className="result-section__title">What we checked</h2>
@@ -343,13 +314,14 @@ export function ResultView({ result, onReset }) {
               ))}
             </div>
           )}
-        </section>
+        </GlassCard>
       )}
 
       {/* Tactics */}
       {Array.isArray(result?.tactics) && result.tactics.length > 0 && (
-        <section
-          className="glass-panel result-section result-stagger"
+        <GlassCard
+          as="section"
+          className="result-section result-stagger"
           style={{ animationDelay: '280ms' }}
         >
           <h2 className="result-section__title">Pressure tactics used</h2>
@@ -361,24 +333,26 @@ export function ResultView({ result, onReset }) {
               </div>
             ))}
           </div>
-        </section>
+        </GlassCard>
       )}
 
       {/* Say this (hide if null) */}
       {result?.say_this ? (
-        <section
-          className="glass-panel result-section result-stagger"
+        <GlassCard
+          as="section"
+          className="result-section result-stagger"
           style={{ animationDelay: '320ms' }}
         >
           <h2 className="result-section__title">Say this if you are on the call</h2>
           <p className="say-this-quote">&ldquo;{result.say_this}&rdquo;</p>
-        </section>
+        </GlassCard>
       ) : null}
 
       {/* Links */}
       {Array.isArray(result?.links) && result.links.length > 0 && (
-        <section
-          className="glass-panel result-section result-stagger"
+        <GlassCard
+          as="section"
+          className="result-section result-stagger"
           style={{ animationDelay: '360ms' }}
         >
           <h2 className="result-section__title">Links found</h2>
@@ -392,13 +366,14 @@ export function ResultView({ result, onReset }) {
               </div>
             ))}
           </div>
-        </section>
+        </GlassCard>
       )}
 
       {/* Help contacts */}
       {Array.isArray(result?.help_contacts) && result.help_contacts.length > 0 && (
-        <section
-          className="glass-panel result-section result-stagger"
+        <GlassCard
+          as="section"
+          className="result-section result-stagger"
           style={{ animationDelay: '400ms' }}
         >
           <h2 className="result-section__title">Get help now</h2>
@@ -410,20 +385,21 @@ export function ResultView({ result, onReset }) {
                   <p className="help-contact-card__note">{contact.note}</p>
                 </div>
                 {contact.type === 'call' ? (
-                  <a href={`tel:${contact.value}`} className="btn-primary">
+                  <PillButton as="a" variant="primary" href={`tel:${contact.value}`}>
                     <PhoneIcon />
                     <span>Call {contact.value}</span>
-                  </a>
+                  </PillButton>
                 ) : contact.type === 'link' ? (
-                  <a
+                  <PillButton
+                    as="a"
+                    variant="secondary"
                     href={contact.value}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="btn-secondary"
                   >
                     <span>Open portal</span>
                     <ExternalLinkIcon />
-                  </a>
+                  </PillButton>
                 ) : (
                   <p style={{ margin: 0, color: 'var(--white)', fontWeight: 600 }}>
                     {contact.value}
@@ -432,7 +408,7 @@ export function ResultView({ result, onReset }) {
               </div>
             ))}
           </div>
-        </section>
+        </GlassCard>
       )}
     </div>
   );

@@ -1,3 +1,5 @@
+import { GlassCard } from './ui/index.js';
+
 /**
  * Reusable glass empty state.
  */
@@ -7,10 +9,10 @@ export function EmptyState({
   action = null,
 }) {
   return (
-    <div className="glass-panel state-wrapper">
-      <h2 className="how-card__title">{title}</h2>
-      <p className="how-card__body">{description}</p>
+    <GlassCard className="state-wrapper">
+      <h2 className="ui-step-card__title">{title}</h2>
+      <p className="ui-step-card__body">{description}</p>
       {action ? <div>{action}</div> : null}
-    </div>
+    </GlassCard>
   );
 }
