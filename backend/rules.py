@@ -38,6 +38,7 @@ OFFICIAL_DOMAINS = {
     "rbi.org.in",
     "npci.org.in",
     "uidai.gov.in",
+    "digilocker.gov.in",
     "incometax.gov.in",
     "cybercrime.gov.in",
     "indiapost.gov.in",
@@ -176,12 +177,39 @@ RULES: tuple[SignalRule, ...] = (
     ),
     # Family voice clone / emergency impersonation
     SignalRule(
-        re.compile(r"\b(?:send\s+money\s+(?:now|urgently|fast)|new\s+number|lost\s+my\s+phone|stuck\s+in\s+(?:hospital|police\s+station|accident)|mom|dad|beta|bhai)\b.{0,50}\b(?:upi|gpay|phonepe|paytm|transfer|rs\.?|inr|₹)\b", re.IGNORECASE),
+        re.compile(r"\b(?:send\s+money\s+(?:now|urgently|fast)|new\s+number|lost\s+my\s+phone|stuck\s+in\s+(?:hospital|police\s+station|accident)|mom|dad|son|daughter|brother|sister)\b.{0,50}\b(?:upi|gpay|phonepe|paytm|transfer|rs\.?|inr|₹)\b", re.IGNORECASE),
         "family_voice_clone",
         "urgency",
         35,
         "Urgent money request pretending to be family.",
         "Always call your family member's saved number first.",
+    ),
+    # Electricity disconnection scam
+    SignalRule(
+        re.compile(r"\b(?:electricity|power|meter)\b.{0,40}\b(?:disconnect(?:ed)?|cut\s+off)\b", re.IGNORECASE),
+        "other",
+        "fear",
+        40,
+        "Threatens sudden electricity disconnection.",
+        "Electricity boards do not disconnect power via random calls.",
+    ),
+    # Lottery / prize scam
+    SignalRule(
+        re.compile(r"\b(?:won|winner|lucky\s+draw|lottery|prize\s+money)\b.{0,60}\b(?:processing\s+fee|claim|tax|fee|rs\.?|inr)\b", re.IGNORECASE),
+        "job_investment",
+        "too_good_to_be_true",
+        40,
+        "Claims you won a prize and asks for a fee.",
+        "Real prizes never ask you to pay a fee to claim.",
+    ),
+    # Fake loan app extortion / blackmail
+    SignalRule(
+        re.compile(r"\b(?:edited\s+photos|morphed\s+photos|all\s+(?:your\s+)?(?:phone\s+)?contacts|defame)\b", re.IGNORECASE),
+        "other",
+        "fear",
+        45,
+        "Threatens to harass contacts unless you pay.",
+        "Fake loan apps use blackmail to force payments.",
     ),
     # Urgency & deadlines
     SignalRule(
