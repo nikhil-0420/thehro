@@ -259,7 +259,7 @@ body::after {
 
 @media (min-width: 768px) {
   .app-main {
-    padding: 1.5rem 2rem 3.5rem;
+    padding: 2.25rem 2rem 4rem;
   }
 }
 
@@ -637,8 +637,8 @@ body::after {
 
 @media (min-width: 960px) {
   .home-grid {
-    grid-template-columns: 1.05fr 1fr;
-    gap: 3rem;
+    grid-template-columns: 1fr 1.05fr;
+    gap: 4rem;
     align-items: start;
   }
 }
@@ -663,7 +663,8 @@ body::after {
 }
 
 .sample-result-card {
-  margin-top: 1.25rem;
+  margin-top: 2rem;
+  max-width: 340px;
   padding: 1.15rem 1.25rem;
   display: flex;
   flex-direction: column;
@@ -753,17 +754,7 @@ body::after {
 }
 
 @media (min-width: 960px) {
-  .checker-stage {
-    padding-bottom: 0;
-  }
-
   .sample-result-card {
-    position: absolute;
-    left: -288px;
-    bottom: 6px;
-    width: 304px;
-    margin-top: 0;
-    z-index: 2;
     animation: sampleFloat 8s ease-in-out infinite;
   }
 }
