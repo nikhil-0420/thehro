@@ -1,4 +1,6 @@
-const rawBaseUrl = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+const rawBaseUrl = import.meta.env.PROD
+  ? ''
+  : (import.meta.env.VITE_API_URL ?? 'http://localhost:8000');
 
 export const API_BASE_URL = rawBaseUrl.replace(/\/+$/, '');
 export const USE_MOCK = String(import.meta.env.VITE_USE_MOCK).toLowerCase() === 'true';
@@ -7,10 +9,11 @@ export const USE_MOCK = String(import.meta.env.VITE_USE_MOCK).toLowerCase() === 
  * Error thrown by the API client when a request fails or returns a non-2xx status.
  */
 export class ApiError extends Error {
-  constructor(message, status = 0, details = null) {
+  constructor(message, status = 0, code = 'INTERNAL', details = null) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
+    this.code = code;
     this.details = details;
   }
 }
@@ -37,22 +40,45 @@ export async function request(path, options = {}) {
     });
   } catch (err) {
     throw new ApiError(
-      err?.message || 'Network error while contacting the server.',
+      'Could not reach the server. Please check your internet connection and try again.',
       0,
+      'NETWORK_ERROR',
       err
     );
   }
 
   const contentType = response.headers.get('content-type') || '';
   const isJson = contentType.includes('application/json');
-  const payload = isJson ? await response.json().catch(() => null) : await response.text().catch(() => '');
+  const payload = isJson
+    ? await response.json().catch(() => null)
+    : await response.text().catch(() => '');
 
   if (!response.ok) {
+    const errorObj = payload && typeof payload === 'object' ? payload.error : null;
+    const code =
+      (errorObj && typeof errorObj === 'object' && errorObj.code) ||
+      mapStatusToCode(response.status);
     const message =
-      (payload && typeof payload === 'object' && (payload.detail || payload.message || payload.error)) ||
+      (errorObj && typeof errorObj === 'object' && errorObj.message) ||
+      (payload && typeof payload === 'object' && (payload.detail || payload.message)) ||
       `Request failed with status ${response.status}`;
-    throw new ApiError(message, response.status, payload);
+    throw new ApiError(message, response.status, code, payload);
   }
 
   return payload;
+}
+
+function mapStatusToCode(status) {
+  switch (status) {
+    case 400:
+      return 'BAD_REQUEST';
+    case 413:
+      return 'FILE_TOO_LARGE';
+    case 415:
+      return 'UNSUPPORTED_TYPE';
+    case 429:
+      return 'RATE_LIMITED';
+    default:
+      return 'INTERNAL';
+  }
 }

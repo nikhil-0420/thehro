@@ -1,31 +1,166 @@
-import { API_BASE_URL, USE_MOCK } from './api/index.js';
-import { EmptyState, LayoutShell } from './components/index.js';
+import { useEffect, useRef, useState } from 'react';
+import { analyzeInput, ApiError } from './api/index.js';
+import {
+  ErrorState,
+  GetHelpView,
+  HomeView,
+  LayoutShell,
+  LoadingState,
+  OnCallView,
+  ResultView,
+} from './components/index.js';
+
+function getRouteFromHash() {
+  const hash = window.location.hash || '#/';
+  if (hash.startsWith('#/help')) return 'help';
+  if (hash.startsWith('#/on-call')) return 'on-call';
+  return 'home';
+}
 
 export function App() {
-  return (
-    <LayoutShell>
-      <section className="placeholder-panel">
-        <h1 className="page-title">Workspace Ready</h1>
-        <p className="page-subtitle">
-          Frontend scaffold is configured. Awaiting <code>API_CONTRACT.md</code> and feature build plan.
-        </p>
+  const [route, setRoute] = useState(getRouteFromHash);
+  const [text, setText] = useState('');
+  const [file, setFile] = useState(null);
+  const [status, setStatus] = useState('idle'); // idle | loading | result | error
+  const [result, setResult] = useState(null);
+  const [errorState, setErrorState] = useState(null);
+  const textareaRef = useRef(null);
 
-        <dl className="meta-list">
-          <div className="meta-item">
-            <dt>API Base URL</dt>
-            <dd><code>{API_BASE_URL}</code></dd>
-          </div>
-          <div className="meta-item">
-            <dt>Mock Mode</dt>
-            <dd><code>{USE_MOCK ? 'enabled' : 'disabled'}</code></dd>
-          </div>
-        </dl>
+  useEffect(() => {
+    const onHashChange = () => {
+      setRoute(getRouteFromHash());
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
 
-        <EmptyState
-          title="No active modules yet"
-          description="Reusable layout, API client, and state components are ready for implementation."
+  const navigate = (nextRoute) => {
+    const targetHash =
+      nextRoute === 'help' ? '#/help' : nextRoute === 'on-call' ? '#/on-call' : '#/';
+    if (window.location.hash !== targetHash) {
+      window.location.hash = targetHash;
+    }
+    setRoute(nextRoute);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleCheckNowNav = () => {
+    setStatus('idle');
+    setErrorState(null);
+    navigate('home');
+    setTimeout(() => {
+      textareaRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      textareaRef.current?.focus();
+    }, 60);
+  };
+
+  const runAnalysis = async () => {
+    setStatus('loading');
+    setErrorState(null);
+    try {
+      const data = await analyzeInput({ text, file });
+      setResult(data);
+      setStatus('result');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } catch (err) {
+      const apiErr =
+        err instanceof ApiError
+          ? err
+          : new ApiError(err?.message || 'Unexpected error.', 500, 'INTERNAL');
+      setErrorState({ code: apiErr.code, message: apiErr.message });
+      setStatus('error');
+    }
+  };
+
+  const handleReset = () => {
+    setStatus('idle');
+    setErrorState(null);
+    setResult(null);
+    navigate('home');
+  };
+
+  const renderContent = () => {
+    if (route === 'on-call') {
+      return (
+        <OnCallView
+          onBackHome={() => {
+            setStatus('idle');
+            navigate('home');
+          }}
+          onOpenHelp={() => {
+            setStatus('idle');
+            navigate('help');
+          }}
         />
-      </section>
+      );
+    }
+
+    if (route === 'help') {
+      return (
+        <GetHelpView
+          onBackHome={() => {
+            setStatus('idle');
+            navigate('home');
+          }}
+        />
+      );
+    }
+
+    if (status === 'loading') {
+      return <LoadingState />;
+    }
+
+    if (status === 'error') {
+      return (
+        <ErrorState
+          code={errorState?.code}
+          message={errorState?.message}
+          onRetry={runAnalysis}
+          onBack={handleReset}
+        />
+      );
+    }
+
+    if (status === 'result' && result) {
+      return <ResultView result={result} onReset={handleReset} />;
+    }
+
+    return (
+      <HomeView
+        text={text}
+        file={file}
+        onTextChange={setText}
+        onFileChange={setFile}
+        onSubmit={runAnalysis}
+        onOpenOnCall={() => navigate('on-call')}
+        textareaRef={textareaRef}
+        inlineError={null}
+      />
+    );
+  };
+
+  const getViewKey = () => {
+    if (route === 'on-call') return 'on-call';
+    if (route === 'help') return 'help';
+    if (status === 'loading') return 'loading';
+    if (status === 'error') return 'error';
+    if (status === 'result' && result) return 'result';
+    return 'home';
+  };
+
+  return (
+    <LayoutShell
+      currentRoute={route}
+      onNavigate={(nextRoute) => {
+        setStatus('idle');
+        setErrorState(null);
+        navigate(nextRoute);
+      }}
+      onCheckNow={handleCheckNowNav}
+    >
+      <div key={getViewKey()} className="view-transition">
+        {renderContent()}
+      </div>
     </LayoutShell>
   );
 }
