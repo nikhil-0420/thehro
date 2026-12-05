@@ -10,6 +10,7 @@ import {
   ImageIcon,
   MicIcon,
   PhoneIcon,
+  ShieldAlertIcon,
 } from './Icons.jsx';
 import {
   Chip,
@@ -17,6 +18,7 @@ import {
   PillButton,
   SectionHeading,
   StepCard,
+  VerdictRing,
 } from './ui/index.js';
 
 export function HomeView({
@@ -93,134 +95,158 @@ export function HomeView({
           </div>
         </div>
 
-        <GlassCard
-          as="form"
-          variant="strong"
-          className="checker-card"
-          onSubmit={handleFormSubmit}
-          noValidate
-        >
-          <div>
-            <label htmlFor="checker-input" className="checker-label">
-              Paste what they sent or told you
-            </label>
-            <textarea
-              id="checker-input"
-              ref={textareaRef}
-              className="checker-textarea"
-              value={text}
-              maxLength={MAX_TEXT_CHARS}
-              onChange={(e) => {
-                if (localError) setLocalError('');
-                if (selectedExampleId) setSelectedExampleId(null);
-                onTextChange(e.target.value);
-              }}
-              placeholder="Example: This is CBI. You are under digital arrest, stay on video and do not tell anyone..."
-              aria-describedby="checker-char-count"
-            />
-            <div className="checker-meta">
-              <span id="checker-char-count">
-                {text.length} / {MAX_TEXT_CHARS} characters
-              </span>
-              <span>Max file size: 8 MB</span>
+        <div className="checker-stage">
+          <GlassCard
+            as="form"
+            variant="strong"
+            className="checker-card"
+            onSubmit={handleFormSubmit}
+            noValidate
+          >
+            <div>
+              <label htmlFor="checker-input" className="checker-label">
+                Paste what they sent or told you
+              </label>
+              <textarea
+                id="checker-input"
+                ref={textareaRef}
+                className="checker-textarea"
+                value={text}
+                maxLength={MAX_TEXT_CHARS}
+                onChange={(e) => {
+                  if (localError) setLocalError('');
+                  if (selectedExampleId) setSelectedExampleId(null);
+                  onTextChange(e.target.value);
+                }}
+                placeholder="Example: This is CBI. You are under digital arrest, stay on video and do not tell anyone..."
+                aria-describedby="checker-char-count"
+              />
+              <div className="checker-meta">
+                <span id="checker-char-count">
+                  {text.length} / {MAX_TEXT_CHARS} characters
+                </span>
+                <span>Max file size: 8 MB</span>
+              </div>
             </div>
-          </div>
 
-          <div className="upload-row">
-            <input
-              ref={imageInputRef}
-              type="file"
-              accept="image/png,image/jpeg,image/webp"
-              onChange={handleFileSelect}
-              hidden
-              aria-label="Upload screenshot"
-            />
-            <button
-              type="button"
-              className="upload-btn"
-              onClick={() => imageInputRef.current?.click()}
-            >
-              <ImageIcon />
-              <span>Upload screenshot</span>
-            </button>
-
-            <input
-              ref={audioInputRef}
-              type="file"
-              accept="audio/mpeg,audio/mp3,audio/wav,audio/mp4,audio/x-m4a,audio/webm,audio/ogg,.mp3,.wav,.m4a,.mp4,.webm,.ogg"
-              onChange={handleFileSelect}
-              hidden
-              aria-label="Upload voice note"
-            />
-            <button
-              type="button"
-              className="upload-btn"
-              onClick={() => audioInputRef.current?.click()}
-            >
-              <MicIcon />
-              <span>Upload voice note</span>
-            </button>
-          </div>
-
-          {file ? (
-            <div className="file-pill">
-              <span>
-                Attached: <strong>{file.name}</strong> (
-                {(file.size / (1024 * 1024)).toFixed(2)} MB)
-              </span>
+            <div className="upload-row">
+              <input
+                ref={imageInputRef}
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                onChange={handleFileSelect}
+                hidden
+                aria-label="Upload screenshot"
+              />
               <button
                 type="button"
-                className="file-pill__remove"
-                onClick={() => onFileChange(null)}
-                aria-label="Remove attached file"
+                className="upload-btn"
+                onClick={() => imageInputRef.current?.click()}
               >
-                <CloseIcon />
+                <ImageIcon />
+                <span>Upload screenshot</span>
+              </button>
+
+              <input
+                ref={audioInputRef}
+                type="file"
+                accept="audio/mpeg,audio/mp3,audio/wav,audio/mp4,audio/x-m4a,audio/webm,audio/ogg,.mp3,.wav,.m4a,.mp4,.webm,.ogg"
+                onChange={handleFileSelect}
+                hidden
+                aria-label="Upload voice note"
+              />
+              <button
+                type="button"
+                className="upload-btn"
+                onClick={() => audioInputRef.current?.click()}
+              >
+                <MicIcon />
+                <span>Upload voice note</span>
               </button>
             </div>
-          ) : null}
 
-          <div className="examples-section">
-            <p className="examples-label">Try an example:</p>
-            <div className="chips-wrap">
-              {EXAMPLE_SCENARIOS.map((example) => (
-                <Chip
-                  key={example.id}
-                  selected={selectedExampleId === example.id}
-                  onClick={() => handleExampleClick(example)}
+            {file ? (
+              <div className="file-pill">
+                <span>
+                  Attached: <strong>{file.name}</strong> (
+                  {(file.size / (1024 * 1024)).toFixed(2)} MB)
+                </span>
+                <button
+                  type="button"
+                  className="file-pill__remove"
+                  onClick={() => onFileChange(null)}
+                  aria-label="Remove attached file"
                 >
-                  {example.label}
-                </Chip>
-              ))}
+                  <CloseIcon />
+                </button>
+              </div>
+            ) : null}
+
+            <div className="examples-section">
+              <p className="examples-label">Try an example:</p>
+              <div className="chips-wrap">
+                {EXAMPLE_SCENARIOS.map((example) => (
+                  <Chip
+                    key={example.id}
+                    selected={selectedExampleId === example.id}
+                    onClick={() => handleExampleClick(example)}
+                  >
+                    {example.label}
+                  </Chip>
+                ))}
+              </div>
             </div>
-          </div>
 
-          {displayError ? (
-            <p
-              role="alert"
-              style={{
-                margin: 0,
-                color: 'var(--verdict-suspicious)',
-                fontSize: '0.95rem',
-                fontWeight: 500,
-              }}
-            >
-              {displayError}
-            </p>
-          ) : null}
+            {displayError ? (
+              <p
+                role="alert"
+                style={{
+                  margin: 0,
+                  color: 'var(--verdict-suspicious)',
+                  fontSize: '1rem',
+                  fontWeight: 500,
+                }}
+              >
+                {displayError}
+              </p>
+            ) : null}
 
-          <div className="checker-submit-row">
-            <PillButton type="submit" variant="primary" hasArrow>
-              <span>Check this now</span>
-              <ArrowRightIcon />
-            </PillButton>
-            <PillButton variant="secondary" onClick={onOpenOnCall}>
-              <PhoneIcon />
-              <span>I&apos;m on a call right now</span>
-            </PillButton>
-          </div>
+            <div className="checker-submit-row">
+              <PillButton type="submit" variant="primary" hasArrow>
+                <span>Analyze message</span>
+                <ArrowRightIcon />
+              </PillButton>
+              <PillButton variant="secondary" onClick={onOpenOnCall}>
+                <PhoneIcon />
+                <span>I&apos;m on a call right now</span>
+              </PillButton>
+            </div>
 
-          <p className="privacy-note">Nothing you share is stored.</p>
-        </GlassCard>
+            <p className="privacy-note">Nothing you share is stored.</p>
+          </GlassCard>
+
+          <GlassCard
+            as="aside"
+            variant="light"
+            className="sample-result-card"
+            aria-label="Example result preview"
+          >
+            <span className="sample-result-card__label">Example result</span>
+            <div className="sample-result-card__top">
+              <VerdictRing score={94} verdict="scam_likely" size={76} animate={false} />
+              <div className="sample-result-card__verdict">
+                <span className="sample-result-card__badge">
+                  <ShieldAlertIcon />
+                  <span>Likely a scam</span>
+                </span>
+              </div>
+            </div>
+            <ul className="sample-result-card__lines">
+              <li>Pretends to be CBI</li>
+              <li>Tells you to keep it secret</li>
+            </ul>
+          </GlassCard>
+        </div>
       </section>
 
       <section id="how-it-works" className="how-section" aria-labelledby="how-heading">
