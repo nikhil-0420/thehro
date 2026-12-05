@@ -48,26 +48,39 @@ IMAGE_MIME_BY_EXT = {
     ".jpeg": "image/jpeg",
     ".webp": "image/webp",
 }
+IMAGE_MIME_ALIASES = {
+    "image/png": "image/png",
+    "image/jpeg": "image/jpeg",
+    "image/jpg": "image/jpeg",
+    "image/webp": "image/webp",
+}
 AUDIO_MIME_BY_EXT = {
     ".mp3": "audio/mpeg",
     ".wav": "audio/wav",
     ".m4a": "audio/mp4",
     ".mp4": "audio/mp4",
+    ".aac": "audio/aac",
     ".webm": "audio/webm",
     ".ogg": "audio/ogg",
+    ".oga": "audio/ogg",
+    ".opus": "audio/ogg",
 }
-ALLOWED_IMAGE_MIMES = {"image/png", "image/jpeg", "image/webp"}
-ALLOWED_AUDIO_MIMES = {
-    "audio/mpeg",
-    "audio/mp3",
-    "audio/wav",
-    "audio/x-wav",
-    "audio/mp4",
-    "audio/x-m4a",
-    "audio/m4a",
-    "audio/webm",
-    "audio/ogg",
-    "video/webm",  # MediaRecorder audio-only blobs often carry video/webm
+AUDIO_MIME_ALIASES = {
+    "audio/mpeg": "audio/mpeg",
+    "audio/mp3": "audio/mpeg",
+    "audio/wav": "audio/wav",
+    "audio/x-wav": "audio/wav",
+    "audio/mp4": "audio/mp4",
+    "audio/x-m4a": "audio/mp4",
+    "audio/m4a": "audio/mp4",
+    "audio/mp4a-latm": "audio/mp4",
+    "video/mp4": "audio/mp4",
+    "audio/aac": "audio/aac",
+    "audio/x-aac": "audio/aac",
+    "audio/webm": "audio/webm",
+    "video/webm": "audio/webm",  # MediaRecorder audio-only blobs often carry video/webm
+    "audio/ogg": "audio/ogg",
+    "audio/opus": "audio/ogg",
 }
 
 STATIC_HELP_CONTACTS = [
@@ -116,29 +129,32 @@ def _resolve_media(upload: UploadFile) -> tuple[str, str]:
     content_type = (upload.content_type or "").split(";")[0].strip().lower()
     ext = Path(upload.filename or "").suffix.lower()
 
-    if content_type in ALLOWED_IMAGE_MIMES or ext in IMAGE_MIME_BY_EXT:
-        mime = content_type if content_type in ALLOWED_IMAGE_MIMES else IMAGE_MIME_BY_EXT[ext]
-        return "image", mime
+    if ext in {".heic", ".heif"} or content_type in {"image/heic", "image/heif"}:
+        raise APIError(
+            415,
+            "UNSUPPORTED_TYPE",
+            "HEIC/HEIF photos are not supported. Please upload a PNG, JPEG, or WEBP screenshot.",
+        )
 
-    if content_type in ALLOWED_AUDIO_MIMES or ext in AUDIO_MIME_BY_EXT:
+    if content_type in {"", "application/octet-stream"}:
+        if ext in IMAGE_MIME_BY_EXT:
+            return "image", IMAGE_MIME_BY_EXT[ext]
         if ext in AUDIO_MIME_BY_EXT:
-            mime = AUDIO_MIME_BY_EXT[ext]
-        elif content_type == "video/webm":
-            mime = "audio/webm"
-        elif content_type in {"audio/mp3"}:
-            mime = "audio/mpeg"
-        elif content_type in {"audio/x-wav"}:
-            mime = "audio/wav"
-        elif content_type in {"audio/x-m4a", "audio/m4a"}:
-            mime = "audio/mp4"
-        else:
-            mime = content_type
-        return "audio", mime
+            return "audio", AUDIO_MIME_BY_EXT[ext]
+    else:
+        if content_type in IMAGE_MIME_ALIASES:
+            return "image", IMAGE_MIME_ALIASES[content_type]
+        if ext in IMAGE_MIME_BY_EXT:
+            return "image", IMAGE_MIME_BY_EXT[ext]
+        if content_type in AUDIO_MIME_ALIASES:
+            return "audio", AUDIO_MIME_ALIASES[content_type]
+        if ext in AUDIO_MIME_BY_EXT:
+            return "audio", AUDIO_MIME_BY_EXT[ext]
 
     raise APIError(
         415,
         "UNSUPPORTED_TYPE",
-        "Unsupported file type. Upload PNG, JPEG, WEBP images or MP3, WAV, M4A, WEBM, OGG audio.",
+        "Unsupported file type. Upload PNG, JPEG, or WEBP images, or MP3, WAV, M4A, MP4, AAC, OGG, OPUS, WEBM audio.",
     )
 
 
