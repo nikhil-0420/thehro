@@ -78,6 +78,8 @@ export function LiveGuardView({
   const [recentLines, setRecentLines] = useState([]);
   const [tactics, setTactics] = useState([]);
   const [reconnecting, setReconnecting] = useState(false);
+  const [analyzingChunk, setAnalyzingChunk] = useState(false);
+  const [chunkNotice, setChunkNotice] = useState('');
   const [escalated, setEscalated] = useState(false);
   const [trustedMessage, setTrustedMessage] = useState(
     'I think someone is trying to scam me on a call right now. Please call me immediately.'
@@ -127,8 +129,16 @@ export function LiveGuardView({
     if (!mountedRef.current || stoppingRef.current) return;
 
     const text = (res?.input_text || '').trim();
-    if (!text) return;
+    if (!text) {
+      setChunkNotice(
+        res?.engine === 'rules_only'
+          ? 'Live audio transcription is temporarily unavailable. Use the Yes/No call checklist if you need immediate help.'
+          : 'Listening... no clear speech heard in the last 10 seconds.'
+      );
+      return;
+    }
 
+    setChunkNotice('');
     allTranscriptsRef.current = [...allTranscriptsRef.current, text];
     setRecentLines((prev) => [...prev, text].slice(-3));
 
@@ -178,6 +188,9 @@ export function LiveGuardView({
       }
 
       inFlightRef.current = true;
+      if (mountedRef.current) {
+        setAnalyzingChunk(true);
+      }
       let current = file;
       try {
         while (current && mountedRef.current && !stoppingRef.current) {
@@ -188,10 +201,13 @@ export function LiveGuardView({
               setReconnecting(false);
               applyChunkResult(res);
             }
-          } catch {
+          } catch (err) {
             consecutiveFailuresRef.current += 1;
-            if (mountedRef.current && consecutiveFailuresRef.current >= 3) {
-              setReconnecting(true);
+            if (mountedRef.current) {
+              if (consecutiveFailuresRef.current >= 2) {
+                setReconnecting(true);
+              }
+              setChunkNotice(err?.message || 'Could not analyze the last audio piece. Retrying...');
             }
           }
           current = queuedFileRef.current;
@@ -199,6 +215,9 @@ export function LiveGuardView({
         }
       } finally {
         inFlightRef.current = false;
+        if (mountedRef.current) {
+          setAnalyzingChunk(false);
+        }
       }
     },
     [applyChunkResult]
@@ -249,6 +268,8 @@ export function LiveGuardView({
     setRecentLines([]);
     setTactics([]);
     setReconnecting(false);
+    setAnalyzingChunk(false);
+    setChunkNotice('');
     setEscalated(false);
 
     if (USE_MOCK) {
@@ -490,6 +511,16 @@ export function LiveGuardView({
       {reconnecting ? (
         <p className="live-reconnecting" role="status">
           Reconnecting...
+        </p>
+      ) : null}
+
+      {analyzingChunk ? (
+        <p className="live-placeholder" role="status" style={{ margin: 0 }}>
+          Analyzing latest audio piece...
+        </p>
+      ) : chunkNotice ? (
+        <p className="live-placeholder" role="status" style={{ margin: 0 }}>
+          {chunkNotice}
         </p>
       ) : null}
 

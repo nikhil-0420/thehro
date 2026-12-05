@@ -90,10 +90,13 @@ export async function startLiveRecorder({ onSegment, onError }) {
     recorder.onstop = () => {
       const mime = recorder.mimeType || chosen?.mimeType || 'audio/webm';
       const blob = new Blob(parts, { type: mime });
-      if (blob.size >= MIN_CHUNK_BYTES) {
+      if (!stopped && blob.size >= MIN_CHUNK_BYTES) {
         const filename = chosen?.filename || 'chunk.webm';
         const file = new File([blob], filename, { type: mime });
         onSegment(file);
+      }
+      if (!stopped) {
+        spawnRecorder();
       }
     };
 
@@ -102,7 +105,7 @@ export async function startLiveRecorder({ onSegment, onError }) {
     };
 
     try {
-      recorder.start();
+      recorder.start(1000);
     } catch (err) {
       stopStreamTracks();
       onError?.(err instanceof Error ? err : new Error('Failed to record audio.'));
@@ -115,11 +118,12 @@ export async function startLiveRecorder({ onSegment, onError }) {
         try {
           recorder.stop();
         } catch {
-          // Ignore stop errors
+          // If stop fails, still attempt next segment
+          spawnRecorder();
         }
+      } else {
+        spawnRecorder();
       }
-      // Immediately start a new MediaRecorder on the same stream
-      spawnRecorder();
     }, SEGMENT_DURATION_MS);
   };
 
