@@ -38,12 +38,14 @@ app.add_middleware(
 
 @app.middleware("http")
 async def add_security_headers(request: Request, call_next: Any) -> Any:
-    """Attach baseline defensive security headers to every HTTP response."""
+    """Attach baseline defensive security and static asset cache headers."""
     response = await call_next(request)
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("X-Frame-Options", "DENY")
     response.headers.setdefault("Referrer-Policy", "no-referrer")
     response.headers.setdefault("Permissions-Policy", "camera=(), geolocation=()")
+    if request.url.path.startswith("/assets/"):
+        response.headers.setdefault("Cache-Control", "public, max-age=31536000, immutable")
     return response
 
 MAX_TEXT_LENGTH = 5000
