@@ -340,7 +340,7 @@ def build_rules_only_payload(
         "digital_arrest": "No real police, CBI, or ED officer arrests people on a call or asks for money.",
         "kyc_bank": "Real banks never ask for OTPs, UPI PINs, or remote-access apps over messages or calls.",
         "courier_parcel": "Scammers invent fake seized parcels with drugs to scare you into paying.",
-        "job_investment": "Legitimate jobs and investments never ask you to pay fees to unlock earnings.",
+        "job_investment": "Real jobs and investments never ask you to pay fees to unlock earnings.",
         "family_voice_clone": "Scammers copy voices or pretend to be family in trouble. Always call back directly.",
         "fake_link_website": "This message contains a suspicious link that does not match an official website.",
         "other": "This message uses pressure tactics commonly seen in scams. Pause and verify independently.",
@@ -395,6 +395,55 @@ def build_rules_only_payload(
         "do_not": do_not[:3],
         "say_this": say_this,
         "trusted_contact_message": trusted_contact_message[:300],
+        "help_contacts": help_contacts,
+        "engine": "rules_only",
+    }
+
+
+def build_unreadable_file_payload(
+    *,
+    result_id: str,
+    input_source: str,
+    context: str,
+    help_contacts: list[dict[str, str]],
+) -> dict[str, Any]:
+    """Fallback 200 response when Gemini fails or times out on a file-only request."""
+    what_to_do_now: list[str] = []
+    if context == "on_call":
+        what_to_do_now.append("Hang up or end the call right now.")
+    what_to_do_now.extend(
+        [
+            "Paste the text of the message instead.",
+            "Do not send money, share OTPs, or click links.",
+            "Call someone you trust to double-check.",
+        ]
+    )
+
+    return {
+        "id": result_id,
+        "verdict": "unclear",
+        "risk_score": 0,
+        "confidence": "low",
+        "headline": "We couldn't read this file.",
+        "summary": "We could not extract text from this file right now. If someone is pressuring you, pause and verify first.",
+        "scam_type": "none_detected",
+        "tactics": [],
+        "evidence": [],
+        "input_source": input_source,
+        "input_text": "",
+        "links": [],
+        "what_to_do_now": what_to_do_now[:5],
+        "do_not": [
+            "Do not send money or share OTPs.",
+            "Do not click any link until you verify.",
+        ],
+        "say_this": "I am hanging up now and will verify through the official number."
+        if context == "on_call"
+        else None,
+        "trusted_contact_message": (
+            "I received a suspicious message or call and want to double-check before acting. "
+            "Please call me when you can."
+        ),
         "help_contacts": help_contacts,
         "engine": "rules_only",
     }
