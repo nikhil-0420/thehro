@@ -485,12 +485,12 @@ body::after {
 .ui-ring__track {
   fill: none;
   stroke: #E5E7EB;
-  stroke-width: 8;
+  stroke-width: 6;
 }
 
 .ui-ring__progress {
   fill: none;
-  stroke-width: 8;
+  stroke-width: 6;
   stroke-linecap: round;
   transition: stroke-dashoffset 650ms cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -505,20 +505,13 @@ body::after {
   position: absolute;
   inset: 0;
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  font-size: 1.75rem;
+  font-size: 1.65rem;
   font-weight: 700;
   line-height: 1;
+  letter-spacing: -0.03em;
   color: var(--ink);
-}
-
-.ui-ring__sub {
-  font-size: 0.89rem;
-  font-weight: 500;
-  color: #4B5563;
-  margin-top: 2px;
 }
 
 /* 6. StepCard */
@@ -1142,12 +1135,56 @@ body::after {
    Result Page
    ================================ */
 .result-stack {
-  max-width: 780px;
+  max-width: 1020px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
   gap: 1.25rem;
   padding-bottom: 6.5rem;
+}
+
+.result-topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.result-privacy-tag {
+  font-size: 0.95rem;
+  color: var(--silver);
+}
+
+.result-bento-row {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.25rem;
+  align-items: stretch;
+}
+
+.result-side-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.result-section--full {
+  height: 100%;
+}
+
+.result-say-card {
+  border-left: 3px solid var(--white);
+}
+
+@media (min-width: 840px) {
+  .result-bento-row {
+    grid-template-columns: 1.25fr 1fr;
+  }
+
+  .result-bento-row--equal {
+    grid-template-columns: 1fr 1.15fr;
+  }
 }
 
 @media (min-width: 768px) {
@@ -1192,15 +1229,23 @@ body::after {
 
 /* Verdict Banner */
 .verdict-banner {
-  padding: 1rem 1.35rem;
+  padding: 0.95rem 1.25rem;
   border-radius: var(--radius-inner);
   background: var(--glass-strong);
   border: 1px solid var(--glass-border);
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.75rem;
   font-weight: 600;
   font-size: 1.05rem;
+}
+
+.verdict-banner__score {
+  margin-left: auto;
+  font-size: 0.95rem;
+  color: var(--silver);
+  font-weight: 500;
 }
 
 .verdict-banner--scam_likely {
@@ -1368,6 +1413,13 @@ body::after {
   gap: 0.85rem;
   color: var(--white);
   font-size: 1.05rem;
+  padding-bottom: 0.85rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.steps-list__item:last-child {
+  padding-bottom: 0;
+  border-bottom: none;
 }
 
 .steps-list__num {
@@ -1429,9 +1481,15 @@ body::after {
 }
 
 .tactics-grid {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: 1fr;
   gap: 0.75rem;
+}
+
+@media (min-width: 720px) {
+  .tactics-grid--two {
+    grid-template-columns: repeat(2, 1fr);
+  }
 }
 
 .tactic-spotlight-card {
@@ -1493,9 +1551,9 @@ body::after {
   gap: 0.85rem;
 }
 
-@media (min-width: 640px) {
+@media (min-width: 760px) {
   .help-cards-grid {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(3, 1fr);
   }
 }
 

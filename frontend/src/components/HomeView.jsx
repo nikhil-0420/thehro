@@ -109,13 +109,13 @@ export function HomeView({
               <span className="sample-result-card__pill">Sample</span>
             </div>
             <div className="sample-result-card__top">
-              <VerdictRing score={94} verdict="scam_likely" size={72} animate={false} />
+              <VerdictRing score={94} verdict="scam_likely" size={84} animate={false} />
               <div className="sample-result-card__verdict">
                 <span className="sample-result-card__badge">
                   <ShieldAlertIcon />
                   <span>Likely a scam</span>
                 </span>
-                <span className="sample-result-card__sub">Digital arrest</span>
+                <span className="sample-result-card__sub">Risk 94 / 100 · Digital arrest</span>
               </div>
             </div>
             <ul className="sample-result-card__lines">
