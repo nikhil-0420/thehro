@@ -160,6 +160,11 @@ export function ResultView({ result, onReset }) {
     ? `https://wa.me/?text=${encodeURIComponent(result.trusted_contact_message)}`
     : null;
 
+  const engineNote =
+    result?.engine === 'rules_only'
+      ? 'Our AI was busy, so we used built-in scam rules. Treat this as a careful first check.'
+      : 'AI reading plus built-in scam rules.';
+
   return (
     <>
       <div className="result-stack">
@@ -207,6 +212,9 @@ export function ResultView({ result, onReset }) {
                     <h1 id="result-headline" className="result-headline">
                       {result?.headline}
                     </h1>
+                    <p className="result-engine-note">
+                      <strong>How we checked this:</strong> {engineNote}
+                    </p>
                   </div>
                 </div>
 

@@ -1438,6 +1438,13 @@ body::after {
   color: #1F2937;
 }
 
+.result-engine-note {
+  margin: 0.2rem 0 0;
+  font-size: 0.95rem;
+  line-height: 1.45;
+  color: #374151;
+}
+
 /* Result Glass Sections */
 .result-section {
   padding: 1.5rem;
