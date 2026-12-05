@@ -1648,6 +1648,22 @@ body::after {
   margin-top: 1rem;
 }
 
+.report-1930-box {
+  margin-top: 1.25rem;
+  padding-top: 1.15rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+}
+
+.report-1930-note {
+  margin: 0;
+  font-size: 0.95rem;
+  color: var(--silver);
+}
+
 .mobile-action-bar {
   position: fixed;
   bottom: 0;
