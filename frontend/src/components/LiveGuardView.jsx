@@ -1,16 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { analyzeInput, STATIC_HELP_CONTACTS, USE_MOCK } from '../api/index.js';
 import { isLiveRecordingSupported, startLiveRecorder } from '../lib/liveRecorder.js';
 import {
   AlertTriangleIcon,
   ArrowRightIcon,
   ChevronLeftIcon,
-  ExternalLinkIcon,
   MicIcon,
-  PhoneIcon,
-  ShieldAlertIcon,
 } from './Icons.jsx';
+import { LiveAlertScreen } from './LiveAlertScreen.jsx';
 import { Chip, GlassCard, PillButton, SpotlightCard } from './ui/index.js';
 
 const AUTO_STOP_MS = 5 * 60 * 1000; // 5 minutes
@@ -520,55 +517,14 @@ export function LiveGuardView({
 
   // Full-screen red alert when risk >= 70 or scam_likely
   if (escalated) {
-    const alertScreen = (
-      <section
-        className="live-alert-screen"
-        role="alertdialog"
-        aria-modal="true"
-        aria-labelledby="live-alert-title"
-      >
-        <div className="live-alert-inner">
-          <div className="live-alert-badge">
-            <ShieldAlertIcon />
-            <span>High scam danger · Risk {maxRisk} / 100</span>
-          </div>
-
-          <h1 id="live-alert-title" className="live-alert-title">
-            Hang up now. This sounds like a scam.
-          </h1>
-
-          <p className="live-alert-sub">
-            Cut the call immediately. Do not share any OTP, PIN, or move money.
-          </p>
-
-          <div className="live-alert-actions">
-            <PillButton as="a" variant="primary" href={`tel:${helpline}`}>
-              <PhoneIcon />
-              <span>Call {helpline}</span>
-            </PillButton>
-
-            <PillButton
-              as="a"
-              variant="secondary"
-              href={whatsappUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <span>Alert someone you trust</span>
-              <ExternalLinkIcon />
-            </PillButton>
-
-            <PillButton variant="secondary" onClick={handleStop}>
-              Stop listening
-            </PillButton>
-          </div>
-        </div>
-      </section>
+    return (
+      <LiveAlertScreen
+        maxRisk={maxRisk}
+        helpline={helpline}
+        whatsappUrl={whatsappUrl}
+        onStop={handleStop}
+      />
     );
-
-    return typeof document !== 'undefined'
-      ? createPortal(alertScreen, document.body)
-      : alertScreen;
   }
 
   const isSuspicious = maxRisk >= 35;

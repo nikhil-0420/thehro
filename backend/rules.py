@@ -48,11 +48,12 @@ OFFICIAL_DOMAINS = {
     "fedex.com",
 }
 
-SUSPICIOUS_TLDS = {".xyz", ".top", ".buzz", ".click", ".tk", ".ml", ".ga", ".cf", ".gq", ".icu", ".vip", ".loan", ".work"}
-SHORTENER_DOMAINS = {"bit.ly", "tinyurl.com", "t.co", "goo.gl", "ow.ly", "is.gd", "buff.ly", "rb.gy", "cutt.ly", "shorturl.at"}
+SUSPICIOUS_TLDS = (".xyz", ".top", ".buzz", ".click", ".tk", ".ml", ".ga", ".cf", ".gq", ".icu", ".vip", ".loan", ".work")
+SHORTENER_DOMAINS = frozenset({"bit.ly", "tinyurl.com", "t.co", "goo.gl", "ow.ly", "is.gd", "buff.ly", "rb.gy", "cutt.ly", "shorturl.at"})
 BRAND_KEYWORDS = ("sbi", "hdfc", "icici", "axis", "kotak", "pnb", "rbi", "upi", "paytm", "phonepe", "gpay", "kyc", "uidai", "aadhaar", "pan", "epfo", "indpost", "indiapost", "fedex", "dhl", "bluedart", "cbi", "police", "trai", "income-tax", "incometax")
 
 URL_RE = re.compile(r"(?:https?://|www\.)[^\s<>\"'()]+", re.IGNORECASE)
+IPV4_HOST_RE = re.compile(r"\d{1,3}(?:\.\d{1,3}){3}")
 
 
 @dataclass(frozen=True)
@@ -253,9 +254,9 @@ def extract_links(text: str) -> list[dict[str, str]]:
             continue
 
         has_brand = any(b in host for b in BRAND_KEYWORDS)
-        has_bad_tld = any(host.endswith(tld) for tld in SUSPICIOUS_TLDS)
+        has_bad_tld = host.endswith(SUSPICIOUS_TLDS)
         is_shortener = host in SHORTENER_DOMAINS
-        is_ip = bool(re.fullmatch(r"\d{1,3}(?:\.\d{1,3}){3}", host))
+        is_ip = bool(IPV4_HOST_RE.fullmatch(host))
 
         if has_brand or has_bad_tld or is_ip:
             reason = (

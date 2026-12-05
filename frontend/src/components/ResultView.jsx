@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangleIcon,
   CheckIcon,
@@ -196,7 +196,10 @@ export function ResultView({ result, onReset }) {
     }
   };
 
-  const segments = buildHighlightedSegments(result?.input_text || '', result?.evidence || []);
+  const segments = useMemo(
+    () => buildHighlightedSegments(result?.input_text || '', result?.evidence || []),
+    [result?.input_text, result?.evidence]
+  );
   const whatsappUrl = result?.trusted_contact_message
     ? `https://wa.me/?text=${encodeURIComponent(result.trusted_contact_message)}`
     : null;

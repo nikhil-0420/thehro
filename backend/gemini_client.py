@@ -85,6 +85,17 @@ def get_gemini_model() -> str:
     return os.environ.get("GEMINI_MODEL", DEFAULT_GEMINI_MODEL).strip() or DEFAULT_GEMINI_MODEL
 
 
+def _get_cached_client(api_key: str) -> genai.Client:
+    """Cache genai.Client per API key to reuse HTTP connection pools."""
+    if _CLIENT_CACHE.get("key") != api_key or _CLIENT_CACHE.get("client") is None:
+        _CLIENT_CACHE["key"] = api_key
+        _CLIENT_CACHE["client"] = genai.Client(api_key=api_key)
+    return _CLIENT_CACHE["client"]
+
+
+_CLIENT_CACHE: dict[str, Any] = {}
+
+
 def get_gemini_client() -> genai.Client:
     """Return a configured Gemini API client using GEMINI_API_KEY from os.environ."""
     api_key = os.environ.get("GEMINI_API_KEY", "").strip()
@@ -92,7 +103,7 @@ def get_gemini_client() -> genai.Client:
         raise RuntimeError(
             "GEMINI_API_KEY is not set. Set GEMINI_API_KEY in the environment or backend/.env."
         )
-    return genai.Client(api_key=api_key)
+    return _get_cached_client(api_key)
 
 
 def check_gemini_health(timeout_seconds: float = 10.0) -> None:

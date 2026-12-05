@@ -9,6 +9,7 @@ from typing import Any
 
 from fastapi import FastAPI, File, Form, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -25,6 +26,7 @@ logger = logging.getLogger("thehro")
 
 app = FastAPI(title="thehro API")
 
+app.add_middleware(GZipMiddleware, minimum_size=500)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:5173"],
@@ -295,78 +297,34 @@ async def health_ai(request: Request) -> dict[str, str]:
         return {"gemini": "error", "reason": reason}
 
 
-@app.post("/api/analyze")
-async def analyze(
-    request: Request,
-    text: str | None = Form(default=None),
-    file: UploadFile | None = File(default=None),
-    context: str = Form(default="message"),
+async def _read_and_validate_upload(
+    file: UploadFile | None,
+    cleaned_text: str,
+) -> tuple[str, bytes | None, str | None]:
+    """Validate uploaded media type and size, returning (input_source, file_bytes, mime_type)."""
+    if file is None:
+        return "text", None, None
+
+    input_source, mime_type = _resolve_media(file)
+    file_bytes = await file.read(MAX_FILE_BYTES + 1)
+    if len(file_bytes) > MAX_FILE_BYTES:
+        raise APIError(413, "FILE_TOO_LARGE", "File must be 8 MB or smaller.")
+    if len(file_bytes) == 0 and not cleaned_text:
+        raise APIError(400, "BAD_REQUEST", "Uploaded file is empty.")
+    if len(file_bytes) == 0:
+        return "text", None, None
+    return input_source, file_bytes, mime_type
+
+
+def _build_gemini_response(
+    *,
+    result_id: str,
+    gem_out: dict[str, Any],
+    cleaned_text: str,
+    input_source: str,
+    context: str,
 ) -> dict[str, Any]:
-    """Analyze a suspicious message, screenshot, or audio recording."""
-    _check_rate_limit(request)
-
-    if context not in VALID_CONTEXTS:
-        raise APIError(400, "BAD_REQUEST", "context must be 'message' or 'on_call'.")
-
-    cleaned_text = text.strip() if text else ""
-    if not cleaned_text and file is None:
-        raise APIError(400, "BAD_REQUEST", "Please provide either text or a file to analyze.")
-
-    if len(cleaned_text) > MAX_TEXT_LENGTH:
-        raise APIError(400, "BAD_REQUEST", f"Text must be {MAX_TEXT_LENGTH} characters or fewer.")
-
-    file_bytes: bytes | None = None
-    mime_type: str | None = None
-    input_source = "text"
-
-    if file is not None:
-        input_source, mime_type = _resolve_media(file)
-        file_bytes = await file.read(MAX_FILE_BYTES + 1)
-        if len(file_bytes) > MAX_FILE_BYTES:
-            raise APIError(413, "FILE_TOO_LARGE", "File must be 8 MB or smaller.")
-        if len(file_bytes) == 0 and not cleaned_text:
-            raise APIError(400, "BAD_REQUEST", "Uploaded file is empty.")
-        if len(file_bytes) == 0:
-            file_bytes = None
-            mime_type = None
-            input_source = "text"
-
-    result_id = f"an_{uuid.uuid4().hex[:8]}"
-    rules_hints = analyze_with_rules(cleaned_text) if cleaned_text else None
-    timeout_seconds = GEMINI_FILE_TIMEOUT_SECONDS if file_bytes is not None else GEMINI_TEXT_TIMEOUT_SECONDS
-
-    try:
-        gem_out = await asyncio.wait_for(
-            asyncio.to_thread(
-                analyze_with_gemini,
-                text=cleaned_text,
-                context=context,
-                rules_hints=rules_hints,
-                file_bytes=file_bytes,
-                mime_type=mime_type,
-                timeout_seconds=timeout_seconds,
-            ),
-            timeout=timeout_seconds,
-        )
-    except Exception as exc:
-        logger.warning("Gemini call failed: %s: %s", type(exc).__name__, redact_secrets(str(exc)))
-        if not cleaned_text and file_bytes is not None:
-            fallback = build_unreadable_file_payload(
-                result_id=result_id,
-                input_source=input_source,
-                context=context,
-                help_contacts=STATIC_HELP_CONTACTS,
-            )
-            return sanitize_output_fields(fallback, fallback["links"], context=context)
-        fallback = build_rules_only_payload(
-            result_id=result_id,
-            input_text=cleaned_text,
-            input_source=input_source,
-            context=context,
-            help_contacts=STATIC_HELP_CONTACTS,
-        )
-        return sanitize_output_fields(fallback, fallback["links"], context=context)
-
+    """Assemble and sanitize a Gemini-backed response matching API_CONTRACT.md."""
     final_input_text = cleaned_text or (gem_out.get("input_text") or "").strip()
     risk_score = max(0, min(100, int(gem_out["risk_score"])))
     verdict = compute_verdict(risk_score)
@@ -406,6 +364,72 @@ async def analyze(
         "engine": "gemini_rules",
     }
     return sanitize_output_fields(result, links, context=context)
+
+
+@app.post("/api/analyze")
+async def analyze(
+    request: Request,
+    text: str | None = Form(default=None),
+    file: UploadFile | None = File(default=None),
+    context: str = Form(default="message"),
+) -> dict[str, Any]:
+    """Analyze a suspicious message, screenshot, or audio recording."""
+    _check_rate_limit(request)
+
+    if context not in VALID_CONTEXTS:
+        raise APIError(400, "BAD_REQUEST", "context must be 'message' or 'on_call'.")
+
+    cleaned_text = text.strip() if text else ""
+    if not cleaned_text and file is None:
+        raise APIError(400, "BAD_REQUEST", "Please provide either text or a file to analyze.")
+
+    if len(cleaned_text) > MAX_TEXT_LENGTH:
+        raise APIError(400, "BAD_REQUEST", f"Text must be {MAX_TEXT_LENGTH} characters or fewer.")
+
+    input_source, file_bytes, mime_type = await _read_and_validate_upload(file, cleaned_text)
+    result_id = f"an_{uuid.uuid4().hex[:8]}"
+    rules_hints = analyze_with_rules(cleaned_text) if cleaned_text else None
+    timeout_seconds = GEMINI_FILE_TIMEOUT_SECONDS if file_bytes is not None else GEMINI_TEXT_TIMEOUT_SECONDS
+
+    try:
+        gem_out = await asyncio.wait_for(
+            asyncio.to_thread(
+                analyze_with_gemini,
+                text=cleaned_text,
+                context=context,
+                rules_hints=rules_hints,
+                file_bytes=file_bytes,
+                mime_type=mime_type,
+                timeout_seconds=timeout_seconds,
+            ),
+            timeout=timeout_seconds,
+        )
+    except Exception as exc:
+        logger.warning("Gemini call failed: %s: %s", type(exc).__name__, redact_secrets(str(exc)))
+        if not cleaned_text and file_bytes is not None:
+            fallback = build_unreadable_file_payload(
+                result_id=result_id,
+                input_source=input_source,
+                context=context,
+                help_contacts=STATIC_HELP_CONTACTS,
+            )
+            return sanitize_output_fields(fallback, fallback["links"], context=context)
+        fallback = build_rules_only_payload(
+            result_id=result_id,
+            input_text=cleaned_text,
+            input_source=input_source,
+            context=context,
+            help_contacts=STATIC_HELP_CONTACTS,
+        )
+        return sanitize_output_fields(fallback, fallback["links"], context=context)
+
+    return _build_gemini_response(
+        result_id=result_id,
+        gem_out=gem_out,
+        cleaned_text=cleaned_text,
+        input_source=input_source,
+        context=context,
+    )
 
 
 _STATIC_DIR = Path(__file__).parent / "static"
