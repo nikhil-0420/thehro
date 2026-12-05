@@ -215,14 +215,14 @@ export function HomeView({
               </p>
             ) : null}
 
-            <div className="checker-submit-row">
+            <div className="checker-submit-row checker-submit-row--split">
               <PillButton type="submit" variant="primary" hasArrow>
                 <span>Analyze message</span>
                 <ArrowRightIcon />
               </PillButton>
               <PillButton variant="secondary" onClick={onOpenOnCall}>
                 <PhoneIcon />
-                <span>I&apos;m on a call right now</span>
+                <span>On a call now</span>
               </PillButton>
             </div>
 
@@ -235,14 +235,18 @@ export function HomeView({
             className="sample-result-card"
             aria-label="Example result preview"
           >
-            <span className="sample-result-card__label">Example result</span>
+            <div className="sample-result-card__header">
+              <span className="sample-result-card__label">Example result</span>
+              <span className="sample-result-card__pill">Sample</span>
+            </div>
             <div className="sample-result-card__top">
-              <VerdictRing score={94} verdict="scam_likely" size={76} animate={false} />
+              <VerdictRing score={94} verdict="scam_likely" size={72} animate={false} />
               <div className="sample-result-card__verdict">
                 <span className="sample-result-card__badge">
                   <ShieldAlertIcon />
                   <span>Likely a scam</span>
                 </span>
+                <span className="sample-result-card__sub">Digital arrest</span>
               </div>
             </div>
             <ul className="sample-result-card__lines">
