@@ -13,7 +13,7 @@ from rules import VALID_SCAM_TYPES, VALID_TACTICS
 _ENV_PATH = Path(__file__).resolve().parent / ".env"
 load_dotenv(dotenv_path=_ENV_PATH)
 
-DEFAULT_GEMINI_MODEL = "gemini-3.5-flash"
+DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"
 
 SYSTEM_INSTRUCTION = """You are thehro, a calm, protective scam-detection assistant for scared, non-technical Indian users.
 
