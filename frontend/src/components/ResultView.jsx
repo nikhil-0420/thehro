@@ -164,10 +164,13 @@ export function ResultView({ result, onReset }) {
     <>
       <div className="result-stack">
         <Reveal index={0} delayMs={60}>
-          <PillButton variant="secondary" onClick={onReset}>
-            <ChevronLeftIcon />
-            <span>Check another message</span>
-          </PillButton>
+          <div className="result-topbar">
+            <PillButton variant="secondary" onClick={onReset}>
+              <ChevronLeftIcon />
+              <span>Check another message</span>
+            </PillButton>
+            <span className="result-privacy-tag">Nothing you share is stored</span>
+          </div>
         </Reveal>
 
         {/* Verdict Hero Card (strong glass) + White Inner Card */}
@@ -179,6 +182,7 @@ export function ResultView({ result, onReset }) {
             >
               <VerdictIcon />
               <span>{verdict.label}</span>
+              <span className="verdict-banner__score">Risk score {score} / 100</span>
             </div>
 
             <GlassCard
@@ -189,7 +193,7 @@ export function ResultView({ result, onReset }) {
             >
               <div className="result-summary-top">
                 <div className="ring-group">
-                  <VerdictRing score={score} verdict={result?.verdict} size={96} animate />
+                  <VerdictRing score={score} verdict={result?.verdict} size={108} animate />
 
                   <div className="verdict-meta">
                     <div className="verdict-word">
@@ -200,6 +204,9 @@ export function ResultView({ result, onReset }) {
                       />
                       <span>{verdict.label}</span>
                     </div>
+                    <h1 id="result-headline" className="result-headline">
+                      {result?.headline}
+                    </h1>
                   </div>
                 </div>
 
@@ -215,116 +222,131 @@ export function ResultView({ result, onReset }) {
                 ) : null}
               </div>
 
-              <h1 id="result-headline" className="result-headline">
-                {result?.headline}
-              </h1>
               <p className="result-summary-text">{result?.summary}</p>
             </GlassCard>
           </GlassCard>
         </Reveal>
 
-        {/* Do this now */}
-        {Array.isArray(result?.what_to_do_now) && result.what_to_do_now.length > 0 && (
-          <Reveal index={2} delayMs={60}>
-            <GlassCard as="section" className="result-section">
-              <h2 className="result-section__title">Do this now</h2>
-              <ol className="steps-list">
-                {result.what_to_do_now.map((step, index) => (
-                  <li key={index} className="steps-list__item">
-                    <span className="steps-list__num">
-                      {String(index + 1).padStart(2, '0')}.
-                    </span>
-                    <span>{step}</span>
-                  </li>
-                ))}
-              </ol>
-            </GlassCard>
-          </Reveal>
-        )}
-
-        {/* Do not */}
-        {Array.isArray(result?.do_not) && result.do_not.length > 0 && (
-          <Reveal index={3} delayMs={60}>
-            <GlassCard as="section" className="result-section">
-              <h2 className="result-section__title">Do not</h2>
-              <ul className="do-not-list">
-                {result.do_not.map((item, index) => (
-                  <li key={index}>{item}</li>
-                ))}
-              </ul>
-            </GlassCard>
-          </Reveal>
-        )}
-
-        {/* Tell someone you trust (WhatsApp + Copy) */}
-        {result?.trusted_contact_message ? (
-          <Reveal index={4} delayMs={60}>
-            <GlassCard as="section" className="result-section">
-              <h2 className="result-section__title">Tell someone you trust</h2>
-              <p style={{ margin: '0 0 0.75rem', color: 'var(--silver)' }}>
-                Scammers want you to stay alone. Send this message to a family member or friend right now:
-              </p>
-              <div className="evidence-box" style={{ marginBottom: 0 }}>
-                {result.trusted_contact_message}
-              </div>
-              <div className="trusted-actions">
-                {whatsappUrl ? (
-                  <PillButton
-                    as="a"
-                    variant="primary"
-                    href={whatsappUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    <span>Send on WhatsApp</span>
-                    <ExternalLinkIcon />
-                  </PillButton>
-                ) : null}
-                <PillButton variant="secondary" onClick={handleCopyTrusted}>
-                  {copied ? <CheckIcon /> : <CopyIcon />}
-                  <span>{copied ? 'Copied' : 'Copy message'}</span>
-                </PillButton>
-              </div>
-            </GlassCard>
-          </Reveal>
-        ) : null}
-
-        {/* Evidence highlighted in user's text + SpotlightCards */}
-        {result?.input_text && (
-          <Reveal index={5} delayMs={60}>
-            <GlassCard as="section" className="result-section">
-              <h2 className="result-section__title">What we checked</h2>
-              <div className="evidence-box">
-                {segments.map((seg, idx) =>
-                  seg.highlighted ? (
-                    <mark key={idx} className="evidence-mark">
-                      {seg.text}
-                    </mark>
-                  ) : (
-                    <span key={idx}>{seg.text}</span>
-                  )
-                )}
-              </div>
-              {Array.isArray(result?.evidence) && result.evidence.length > 0 && (
-                <div className="evidence-reasons">
-                  {result.evidence.map((ev, idx) => (
-                    <SpotlightCard key={idx} className="evidence-spotlight-item">
-                      <strong>&ldquo;{ev.quote}&rdquo;</strong>
-                      <span>{ev.reason}</span>
-                    </SpotlightCard>
+        {/* Row 1: Do this now + (Do not & Say this) */}
+        <div className="result-bento-row">
+          {Array.isArray(result?.what_to_do_now) && result.what_to_do_now.length > 0 && (
+            <Reveal index={2} delayMs={60}>
+              <GlassCard as="section" className="result-section result-section--full">
+                <span className="step-label">01. Action plan</span>
+                <h2 className="result-section__title">Do this now</h2>
+                <ol className="steps-list">
+                  {result.what_to_do_now.map((step, index) => (
+                    <li key={index} className="steps-list__item">
+                      <span className="steps-list__num">
+                        {String(index + 1).padStart(2, '0')}.
+                      </span>
+                      <span>{step}</span>
+                    </li>
                   ))}
-                </div>
-              )}
-            </GlassCard>
-          </Reveal>
-        )}
+                </ol>
+              </GlassCard>
+            </Reveal>
+          )}
 
-        {/* Tactics as SpotlightCards */}
+          <div className="result-side-stack">
+            {Array.isArray(result?.do_not) && result.do_not.length > 0 && (
+              <Reveal index={3} delayMs={60}>
+                <GlassCard as="section" className="result-section">
+                  <span className="step-label">02. Avoid</span>
+                  <h2 className="result-section__title">Do not</h2>
+                  <ul className="do-not-list">
+                    {result.do_not.map((item, index) => (
+                      <li key={index}>{item}</li>
+                    ))}
+                  </ul>
+                </GlassCard>
+              </Reveal>
+            )}
+
+            {result?.say_this ? (
+              <Reveal index={4} delayMs={60}>
+                <GlassCard as="section" className="result-section result-say-card">
+                  <span className="step-label">If you are on the call</span>
+                  <h2 className="result-section__title">Say this</h2>
+                  <p className="say-this-quote">&ldquo;{result.say_this}&rdquo;</p>
+                </GlassCard>
+              </Reveal>
+            ) : null}
+          </div>
+        </div>
+
+        {/* Row 2: Tell someone you trust + Evidence */}
+        <div className="result-bento-row result-bento-row--equal">
+          {result?.trusted_contact_message ? (
+            <Reveal index={5} delayMs={60}>
+              <GlassCard as="section" className="result-section result-section--full">
+                <span className="step-label">03. Break isolation</span>
+                <h2 className="result-section__title">Tell someone you trust</h2>
+                <p style={{ margin: '0 0 0.85rem', color: 'var(--silver)' }}>
+                  Scammers want you to stay alone. Send this to family or a friend right now:
+                </p>
+                <div className="evidence-box" style={{ marginBottom: 0 }}>
+                  {result.trusted_contact_message}
+                </div>
+                <div className="trusted-actions">
+                  {whatsappUrl ? (
+                    <PillButton
+                      as="a"
+                      variant="primary"
+                      href={whatsappUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <span>Send on WhatsApp</span>
+                      <ExternalLinkIcon />
+                    </PillButton>
+                  ) : null}
+                  <PillButton variant="secondary" onClick={handleCopyTrusted}>
+                    {copied ? <CheckIcon /> : <CopyIcon />}
+                    <span>{copied ? 'Copied' : 'Copy message'}</span>
+                  </PillButton>
+                </div>
+              </GlassCard>
+            </Reveal>
+          ) : null}
+
+          {result?.input_text && (
+            <Reveal index={6} delayMs={60}>
+              <GlassCard as="section" className="result-section result-section--full">
+                <span className="step-label">04. Signals</span>
+                <h2 className="result-section__title">What we checked</h2>
+                <div className="evidence-box">
+                  {segments.map((seg, idx) =>
+                    seg.highlighted ? (
+                      <mark key={idx} className="evidence-mark">
+                        {seg.text}
+                      </mark>
+                    ) : (
+                      <span key={idx}>{seg.text}</span>
+                    )
+                  )}
+                </div>
+                {Array.isArray(result?.evidence) && result.evidence.length > 0 && (
+                  <div className="evidence-reasons">
+                    {result.evidence.map((ev, idx) => (
+                      <SpotlightCard key={idx} className="evidence-spotlight-item">
+                        <strong>&ldquo;{ev.quote}&rdquo;</strong>
+                        <span>{ev.reason}</span>
+                      </SpotlightCard>
+                    ))}
+                  </div>
+                )}
+              </GlassCard>
+            </Reveal>
+          )}
+        </div>
+
+        {/* Tactics as 2-column SpotlightCards */}
         {Array.isArray(result?.tactics) && result.tactics.length > 0 && (
-          <Reveal index={6} delayMs={60}>
+          <Reveal index={7} delayMs={60}>
             <GlassCard as="section" className="result-section">
               <h2 className="result-section__title">Pressure tactics used</h2>
-              <div className="tactics-grid">
+              <div className="tactics-grid tactics-grid--two">
                 {result.tactics.map((t, idx) => (
                   <SpotlightCard key={idx} className="tactic-spotlight-card">
                     <Chip as="span" className="tactic-chip-static">
@@ -337,16 +359,6 @@ export function ResultView({ result, onReset }) {
             </GlassCard>
           </Reveal>
         )}
-
-        {/* Say this (hide if null) */}
-        {result?.say_this ? (
-          <Reveal index={7} delayMs={60}>
-            <GlassCard as="section" className="result-section">
-              <h2 className="result-section__title">Say this if you are on the call</h2>
-              <p className="say-this-quote">&ldquo;{result.say_this}&rdquo;</p>
-            </GlassCard>
-          </Reveal>
-        ) : null}
 
         {/* Links */}
         {Array.isArray(result?.links) && result.links.length > 0 && (
@@ -367,7 +379,7 @@ export function ResultView({ result, onReset }) {
           </Reveal>
         )}
 
-        {/* Help contacts as SpotlightCards */}
+        {/* Help contacts as 3-column SpotlightCards */}
         {Array.isArray(result?.help_contacts) && result.help_contacts.length > 0 && (
           <Reveal index={9} delayMs={60}>
             <GlassCard as="section" className="result-section">

@@ -12,12 +12,12 @@ const VERDICT_COLORS = {
 export function VerdictRing({
   score = 0,
   verdict = 'unclear',
-  size = 96,
+  size = 104,
   animate = true,
 }) {
   const clamped = Math.max(0, Math.min(100, Number(score) || 0));
   const strokeHex = VERDICT_COLORS[verdict] || VERDICT_COLORS.unclear;
-  const radius = 40;
+  const radius = 41;
   const circumference = 2 * Math.PI * radius;
   const targetOffset = circumference - (clamped / 100) * circumference;
 
@@ -81,7 +81,6 @@ export function VerdictRing({
       </svg>
       <div className="ui-ring__number">
         <span>{displayScore}</span>
-        <span className="ui-ring__sub">/ 100</span>
       </div>
     </div>
   );
